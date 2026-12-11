@@ -6,6 +6,8 @@
 
 *"With great scanning power, comes great reporting responsibility."*
 
+![demo](demo.svg)
+
 [![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Kali Linux](https://img.shields.io/badge/Kali%20Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
@@ -44,8 +46,8 @@ Terinspirasi dari tool seperti **RapidScan**, tapi dengan tambahan tool modern (
 ## 📦 Instalasi
 
 ```bash
-git clone https://github.com/USERNAME/premanterminal.git
-cd premanterminal
+git clone https://github.com/premanterminal/premanterminal-scanner.git
+cd premanterminal-scanner
 chmod +x premanterminal.sh
 ```
 
