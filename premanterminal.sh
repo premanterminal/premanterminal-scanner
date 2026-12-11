@@ -210,6 +210,54 @@ remediation_for() {
     esac
 }
 
+# ---------------------------------------------------------------------------
+# Spinner animasi loading (mirip RapidScan) - berjalan di background selama
+# tool sedang bekerja, supaya terlihat jelas prosesnya masih berjalan dan
+# bukan hang/not responding.
+# ---------------------------------------------------------------------------
+SPINNER_CHARS='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+SPINNER_PID=""
+
+start_spinner() {
+    local label="$1"
+    local start_ts
+    start_ts=$(date +%s)
+    {
+        local i=0
+        local len=${#SPINNER_CHARS}
+        while true; do
+            local now elapsed mins secs
+            now=$(date +%s)
+            elapsed=$((now - start_ts))
+            mins=$((elapsed / 60))
+            secs=$((elapsed % 60))
+            printf "\r  %s %-45s [%02d:%02d]  " "${SPINNER_CHARS:$((i % len)):1}" "$label" "$mins" "$secs"
+            i=$((i + 1))
+            sleep 0.15
+        done
+    } &
+    SPINNER_PID=$!
+    disown "$SPINNER_PID" 2>/dev/null || true
+}
+
+stop_spinner() {
+    local status="$1"
+    if [ -n "$SPINNER_PID" ]; then
+        kill "$SPINNER_PID" >/dev/null 2>&1
+        wait "$SPINNER_PID" 2>/dev/null
+        SPINNER_PID=""
+    fi
+    # Bersihkan baris spinner, lalu tulis status akhir
+    printf "\r\033[K"
+    if [ "$status" == "ok" ]; then
+        echo "  ✔ selesai"
+    elif [ "$status" == "skip" ]; then
+        echo "  ⚠ dilewati (tool tidak terinstall)"
+    else
+        echo "  ✖ error (cek log untuk detail)"
+    fi
+}
+
 # Helper: tulis header section + jalankan command, log stdout+stderr, hitung temuan
 run_section() {
     local key="$1"
@@ -224,9 +272,18 @@ run_section() {
     } >> "$LOGFILE"
 
     if command -v "$1" >/dev/null 2>&1; then
-        local tmp_out
+        local tmp_out exit_code
         tmp_out=$(mktemp)
+
+        start_spinner "$title"
         "$@" > "$tmp_out" 2>&1
+        exit_code=$?
+        if [ "$exit_code" -eq 0 ]; then
+            stop_spinner "ok"
+        else
+            stop_spinner "error"
+        fi
+
         cat "$tmp_out" >> "$LOGFILE"
 
         # Hitung severity dari output nuclei (format baku: [severity])
@@ -252,7 +309,7 @@ run_section() {
         echo "[$(date '+%Y-%m-%d %H:%M:%S')] Selesai: $title" >> "$LOGFILE"
     else
         echo "[SKIP] Tool '$1' tidak ditemukan di sistem. Lewati." >> "$LOGFILE"
-        echo "  -> $title DILEWATI (tool tidak terinstall)"
+        printf "  %-45s ⚠ dilewati (tool tidak terinstall)\n" "$title"
         TOOL_STATUS[$key]="SKIP (tidak terinstall)"
         FINDING_COUNT[$key]=0
     fi
