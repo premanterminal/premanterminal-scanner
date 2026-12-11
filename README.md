@@ -6,7 +6,7 @@
 
 *"With great scanning power, comes great reporting responsibility."*
 
-![demo](demo-v3.1.svg)
+![demo](demo-v3.1.1.svg)
 
 *Contoh tampilan terminal dengan target contoh.com dan output tool simulasi.*
 
