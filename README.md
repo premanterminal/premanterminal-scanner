@@ -6,7 +6,7 @@
 
 *"With great scanning power, comes great reporting responsibility."*
 
-![demo](demo.svg)
+![demo](demo-v3.svg)
 
 [![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Kali Linux](https://img.shields.io/badge/Kali%20Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
