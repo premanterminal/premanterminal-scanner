@@ -6,7 +6,9 @@
 
 *"With great scanning power, comes great reporting responsibility."*
 
-![demo](demo-v3.svg)
+![demo](demo-v3.1.svg)
+
+*Contoh tampilan terminal dengan target contoh.com dan output tool simulasi.*
 
 [![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Kali Linux](https://img.shields.io/badge/Kali%20Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
@@ -195,14 +197,14 @@ GABUNGAN:
 
 | Verdict | Warna | Arti |
 |---|---|---|
-| **OK** | hijau | Tidak ada temuan / hasil baik |
-| **INFO** | cyan | Informasi saja (daftar subdomain, teknologi terdeteksi, dll) |
-| **LOW** | biru | Temuan ringan, perlu ditinjau |
-| **MEDIUM** | kuning | Temuan menengah |
-| **HIGH** | oranye | Temuan serius, prioritaskan |
-| **CRITICAL** | merah | Temuan kritis, tangani segera |
-| **SKIP** | abu-abu | Dilewati (tool belum terinstall / syarat belum terpenuhi) |
-| **ERROR** | merah | Tool gagal dijalankan (lihat log) |
+| ${\color{#2ea44f}\blacksquare}$ **OK** | hijau | Tidak ada temuan / hasil baik |
+| ${\color{#17a2b8}\blacksquare}$ **INFO** | cyan | Informasi saja (daftar subdomain, teknologi terdeteksi, dll) |
+| ${\color{#3b82f6}\blacksquare}$ **LOW** | biru | Temuan ringan, perlu ditinjau |
+| ${\color{#e3b341}\blacksquare}$ **MEDIUM** | kuning | Temuan menengah |
+| ${\color{#ff8700}\blacksquare}$ **HIGH** | oranye | Temuan serius, prioritaskan |
+| ${\color{#d70000}\blacksquare}$ **CRITICAL** | merah | Temuan kritis, tangani segera |
+| ${\color{#7a7f8c}\blacksquare}$ **SKIP** | abu-abu | Dilewati (tool belum terinstall / syarat belum terpenuhi) |
+| ${\color{#dc3545}\blacksquare}$ **ERROR** | merah | Tool gagal dijalankan (lihat log) |
 
 Contoh tampilan di terminal:
 
