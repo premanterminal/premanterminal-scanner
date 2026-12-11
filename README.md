@@ -112,6 +112,63 @@ GABUNGAN:
 
 ---
 
+## 🧭 Urutan Scan (Kalau Dijalankan Satu Per Satu)
+
+Kalau kamu nggak pakai `--all` dan mau jalan manual per tool, ikuti urutan di bawah ini. Polanya: **dari yang paling pasif/ringan → paling aktif/berat**, supaya hasil tahap awal bisa dipakai buat memutuskan tahap berikutnya (misalnya: kalau ketahuan bukan WordPress, `wpscan` bisa di-skip).
+
+| # | Fase | Tool | Perintah | Kenapa di urutan ini? |
+|---|------|------|----------|------------------------|
+| 1 | 🔍 Recon | wafw00f | `--wafw00f` | Cek dulu ada WAF atau nggak — ini menentukan seberapa agresif scan berikutnya |
+| 2 | 🔍 Recon | whatweb | `--whatweb` | Fingerprint teknologi (CMS, framework, server) buat bahan keputusan tahap selanjutnya |
+| 3 | 🔍 Recon | dnsrecon | `--dnsrecon` | Enumerasi record DNS & cek zone transfer |
+| 4 | 🔍 Recon | amass | `--amass` | Cari subdomain secara pasif |
+| 5 | 🔍 Recon | fierce | `--fierce` | Pelengkap enumerasi DNS/subdomain dari amass |
+| 6 | 🔍 Recon | theHarvester | `--theharvester` | OSINT email & subdomain dari sumber publik |
+| 7 | 🌐 Infrastruktur | nmap | `--nmap` | Port scan + versi service (mulai berinteraksi langsung dengan target) |
+| 8 | 🌐 Infrastruktur | sslscan | `--sslscan` | Cek konfigurasi SSL/TLS pada port HTTPS yang ditemukan |
+| 9 | 🛡️ Web App | nuclei | `--nuclei` | Scan CVE & exposure berbasis template — cepat dan terarah |
+| 10 | 🛡️ Web App | nikto | `--nikto` | Misconfiguration web server (cukup berisik di log target) |
+| 11 | 🛡️ Web App | wpscan | `--wpscan` | **Kondisional** — hanya jalankan kalau langkah 2 mendeteksi WordPress |
+| 12 | 🛡️ Web App | wapiti | `--wapiti` | Black-box fuzzing (SQLi, XSS, dll) — lebih lama & agresif |
+| 13 | 🛡️ Web App | zap-baseline | `--zap` | Terakhir karena paling berat dan memakan waktu |
+
+### Contoh: jalan per fase
+
+```bash
+# Fase 1 — Recon (pasif/ringan)
+./premanterminal.sh -u https://targetmu.com --wafw00f
+./premanterminal.sh -u https://targetmu.com --whatweb
+./premanterminal.sh -u https://targetmu.com --dnsrecon
+./premanterminal.sh -u https://targetmu.com --amass
+./premanterminal.sh -u https://targetmu.com --fierce
+./premanterminal.sh -u https://targetmu.com --theharvester
+
+# Fase 2 — Infrastruktur
+./premanterminal.sh -u https://targetmu.com --nmap
+./premanterminal.sh -u https://targetmu.com --sslscan
+
+# Fase 3 — Aplikasi Web (aktif/berat)
+./premanterminal.sh -u https://targetmu.com --nuclei
+./premanterminal.sh -u https://targetmu.com --nikto
+./premanterminal.sh -u https://targetmu.com --wpscan    # skip kalau bukan WordPress
+./premanterminal.sh -u https://targetmu.com --wapiti
+./premanterminal.sh -u https://targetmu.com --zap
+```
+
+Atau gabungkan per fase dalam satu perintah:
+
+```bash
+./premanterminal.sh -u https://targetmu.com --wafw00f --whatweb --dnsrecon --amass --fierce --theharvester
+./premanterminal.sh -u https://targetmu.com --nmap --sslscan
+./premanterminal.sh -u https://targetmu.com --nuclei --nikto --wapiti --zap
+```
+
+> 💡 **Tips:** Jangan lupa cek hasil WAF (langkah 1) sebelum lanjut ke fase 3. Kalau target di belakang WAF, pertimbangkan menurunkan intensitas scan atau koordinasikan dulu dengan pemilik sistem supaya IP kamu nggak diblokir.
+>
+> ⚠️ Urutan ini adalah **rekomendasi**, bukan keharusan. Urutan eksekusi saat memakai `--all` mengikuti implementasi di script.
+
+---
+
 ## 📂 Struktur Output
 
 Setiap scan menghasilkan folder per bulan secara otomatis:
