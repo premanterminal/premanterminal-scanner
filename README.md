@@ -1,6 +1,6 @@
 <div align="center">
 
-# premanterminal-v3.1.1.sh
+# premanterminal-v3.1.sh
 
 ### Multi-Tool Web Vulnerability Scanner & OSINT Orchestrator untuk Kali Linux
 
