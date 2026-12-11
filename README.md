@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🕷️ premanterminal.sh
+# 🕷️ premanterminal-v3.1.sh
 
 ### Multi-Tool Web Vulnerability Scanner & OSINT Orchestrator untuk Kali Linux
 
@@ -10,7 +10,7 @@
 
 [![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Kali Linux](https://img.shields.io/badge/Kali%20Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE)
 
 </div>
 
@@ -18,7 +18,7 @@
 
 ## 🎯 Apa itu ini?
 
-**premanterminal.sh** adalah script orkestrasi yang menjalankan 25 tool recon, OSINT, dan security testing favorit di Kali Linux secara berurutan — jadi kamu nggak perlu buka tab terminal satu-satu buat `nikto`, `nuclei`, `nmap`, `subfinder`, `trufflehog`, dan kawan-kawannya.
+**premanterminal-v3.1.sh** adalah script orkestrasi yang menjalankan 25 tool recon, OSINT, dan security testing favorit di Kali Linux secara berurutan — jadi kamu nggak perlu buka tab terminal satu-satu buat `nikto`, `nuclei`, `nmap`, `subfinder`, `trufflehog`, dan kawan-kawannya.
 
 Terinspirasi dari tool seperti **RapidScan**, tapi dengan tambahan tool modern (Nuclei dengan template yang selalu up-to-date), **OSINT yang hasilnya benar-benar dipakai untuk scan berikutnya**, tampilan berwarna dengan verdict per tool, dan laporan yang rapi: log detail per tool **dan** executive summary.
 
@@ -54,7 +54,7 @@ Terinspirasi dari tool seperti **RapidScan**, tapi dengan tambahan tool modern (
 ```bash
 git clone https://github.com/premanterminal/premanterminal-scanner.git
 cd premanterminal-scanner
-chmod +x premanterminal.sh
+chmod +x premanterminal-v3.1.sh
 ```
 
 ### Dependencies
@@ -83,7 +83,7 @@ go install -v github.com/lc/gau/v2/cmd/gau@latest
 ### Konfigurasi API key (opsional)
 
 ```bash
-./premanterminal.sh --init-config     # membuat ~/.premanterminal.conf (chmod 600)
+./premanterminal-v3.1.sh --init-config     # membuat ~/.premanterminal.conf (chmod 600)
 nano ~/.premanterminal.conf
 ```
 
@@ -101,28 +101,28 @@ Kalau key kosong, tool terkait di-SKIP — tool lain tetap jalan. Pakai `--confi
 
 ```bash
 # Tampilkan semua opsi yang tersedia
-./premanterminal.sh -h
+./premanterminal-v3.1.sh -h
 
 # OSINT pasif saja (tidak menyentuh server target secara langsung)
-./premanterminal.sh -u https://targetmu.com --osint
+./premanterminal-v3.1.sh -u https://targetmu.com --osint
 
 # Jalankan SEMUA scan sekaligus
-./premanterminal.sh -u https://targetmu.com --all
+./premanterminal-v3.1.sh -u https://targetmu.com --all
 
 # OSINT ke domain induk, plus cek host hidup
-./premanterminal.sh -u https://www.targetmu.com -d targetmu.com --osint --httpx
+./premanterminal-v3.1.sh -u https://www.targetmu.com -d targetmu.com --osint --httpx
 
 # OSINT lalu Nuclei ke semua subdomain hidup (minta konfirmasi scope)
-./premanterminal.sh -u https://targetmu.com --osint --expand --nuclei
+./premanterminal-v3.1.sh -u https://targetmu.com --osint --expand --nuclei
 
 # Scan tertentu saja
-./premanterminal.sh -u https://targetmu.com --nmap --sslscan --nikto
+./premanterminal-v3.1.sh -u https://targetmu.com --nmap --sslscan --nikto
 
 # Cek secret bocor di GitHub organisasi
-./premanterminal.sh -u https://targetmu.com --trufflehog --github-org namaorgmu
+./premanterminal-v3.1.sh -u https://targetmu.com --trufflehog --github-org namaorgmu
 
 # Cek WordPress site
-./premanterminal.sh -u https://targetmu.com --wpscan
+./premanterminal-v3.1.sh -u https://targetmu.com --wpscan
 ```
 
 ### Opsi Lengkap
@@ -249,20 +249,20 @@ Script mengeksekusi tool dalam urutan di bawah ini, baik lewat `--all` maupun sa
 
 ```bash
 # Fase 1 — Recon
-./premanterminal.sh -u https://targetmu.com --wafw00f --whatweb
+./premanterminal-v3.1.sh -u https://targetmu.com --wafw00f --whatweb
 
 # Fase 2 — OSINT pasif (aman dijalankan lebih dulu)
-./premanterminal.sh -u https://targetmu.com --osint
+./premanterminal-v3.1.sh -u https://targetmu.com --osint
 
 # Fase 3 — OSINT lanjutan (butuh API key / kontak ke DNS target)
-./premanterminal.sh -u https://targetmu.com --dnsrecon --fierce --hibp --metadata
-./premanterminal.sh -u https://targetmu.com --trufflehog --github-org namaorgmu
+./premanterminal-v3.1.sh -u https://targetmu.com --dnsrecon --fierce --hibp --metadata
+./premanterminal-v3.1.sh -u https://targetmu.com --trufflehog --github-org namaorgmu
 
 # Fase 4 — Probe & infrastruktur
-./premanterminal.sh -u https://targetmu.com --osint --httpx --nmap --sslscan
+./premanterminal-v3.1.sh -u https://targetmu.com --osint --httpx --nmap --sslscan
 
 # Fase 5 — Aplikasi web (aktif/berat)
-./premanterminal.sh -u https://targetmu.com --nuclei --nikto --wpscan --wapiti --zap
+./premanterminal-v3.1.sh -u https://targetmu.com --nuclei --nikto --wpscan --wapiti --zap
 ```
 
 > 💡 **Tips:** Karena subdomain dan URL dikumpulkan **selama satu kali jalan**, `--httpx` dan `--metadata` paling berguna kalau dijalankan bersamaan dengan sumber OSINT-nya (mis. `--osint --httpx --metadata`). Cek hasil WAF (langkah 1) sebelum masuk fase 5; kalau target di belakang WAF, pertimbangkan menurunkan intensitas scan atau koordinasikan dulu dengan pemilik sistem supaya IP kamu nggak diblokir.
@@ -287,7 +287,7 @@ Contoh isi **executive summary**:
 
 ```
 ==================================================================
- EXECUTIVE SUMMARY (premanterminal v3.0)
+ EXECUTIVE SUMMARY (premanterminal v3.1)
 ==================================================================
  Target    : https://targetmu.com
  Tanggal   : 2026-12-11 14:30:00   (durasi 412 detik)
@@ -369,7 +369,7 @@ Script ini dibuat untuk tujuan edukasi dan pengujian keamanan yang **sah dan ter
 
 ## 📜 Lisensi
 
-Project ini dilisensikan di bawah [MIT License](LICENSE).
+Project ini dilisensikan di bawah [GNU General Public License v3.0 atau yang lebih baru (GPL-3.0-or-later)](LICENSE).
 
 ---
 
