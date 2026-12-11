@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# scan.sh — Orkestrasi scanning modular untuk pentest situs sendiri.
+# premanterminal.sh — Orkestrasi scanning modular untuk pentest situs sendiri.
 # Terinspirasi dari cakupan tool RapidScan (nmap, dnsrecon, wafw00f, sslyze/testssl,
 # theharvester, amass, fierce, nikto, dll) + tambahan tool modern (nuclei, wapiti,
 # wpscan, zap) yang template/signature-nya lebih sering di-update.
@@ -9,8 +9,8 @@
 # atau yang Anda punya izin tertulis untuk mengujinya.
 #
 # Pemakaian:
-#   chmod +x scan.sh
-#   ./scan.sh -u <url-atau-domain> [opsi scan...]
+#   chmod +x premanterminal.sh
+#   ./premanterminal.sh -u <url-atau-domain> [opsi scan...]
 #
 # Opsi scan (bisa gabung beberapa):
 #   --whatweb     Fingerprint teknologi
@@ -29,8 +29,8 @@
 #   --all         Jalankan SEMUA scan di atas
 #
 # Contoh:
-#   ./scan.sh -u https://sumutcerdas.web.id --all
-#   ./scan.sh -u https://sumutcerdas.web.id --nmap --sslscan --nikto
+#   ./premanterminal.sh -u https://sumutcerdas.web.id --all
+#   ./premanterminal.sh -u https://sumutcerdas.web.id --nmap --sslscan --nikto
 #
 # Hasil otomatis disimpan ke dalam folder per bulan, misal:
 #   ./2026-12 Desember/sumutcerdas.web.id_scan_20261211_143000.txt
@@ -46,7 +46,7 @@ done
 
 print_usage() {
     cat << 'USAGE_EOF'
-scan.sh — Orkestrasi scanning modular untuk pentest situs sendiri
+premanterminal.sh — Orkestrasi scanning modular untuk pentest situs sendiri
 
 PERINGATAN:
   Jalankan HANYA terhadap target yang memang milik Anda, atau yang
@@ -54,8 +54,8 @@ PERINGATAN:
   terhadap sistem orang lain melanggar hukum.
 
 PEMAKAIAN:
-  ./scan.sh -u <url-atau-domain> [opsi scan...]
-  ./scan.sh -h | --help
+  ./premanterminal.sh -u <url-atau-domain> [opsi scan...]
+  ./premanterminal.sh -h | --help
 
 OPSI WAJIB:
   -u, --url <target>    URL atau domain target, mis. https://contoh.com
@@ -86,9 +86,9 @@ OPSI LAIN:
   -h, --help            Tampilkan bantuan ini lalu keluar
 
 CONTOH:
-  ./scan.sh -u https://sumutcerdas.web.id --all
-  ./scan.sh -u https://sumutcerdas.web.id --nmap --sslscan --nikto
-  ./scan.sh -u sumutcerdas.web.id --wpscan
+  ./premanterminal.sh -u https://sumutcerdas.web.id --all
+  ./premanterminal.sh -u https://sumutcerdas.web.id --nmap --sslscan --nikto
+  ./premanterminal.sh -u sumutcerdas.web.id --wpscan
 
 OUTPUT:
   Hasil otomatis disimpan ke folder per bulan (format "YYYY-MM NamaBulan",
