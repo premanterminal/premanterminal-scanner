@@ -1,41 +1,8 @@
 #!/bin/bash
-#
-# SPDX-License-Identifier: GPL-3.0-or-later
-#
-# premanterminal.sh — Orkestrasi scanning + OSINT modular untuk pentest
-# Copyright (C) 2026  NAMA_ANDA
-#
-# Program ini adalah perangkat lunak bebas: Anda dapat mendistribusikan
-# ulang dan/atau memodifikasinya di bawah ketentuan GNU General Public
-# License sebagaimana diterbitkan oleh Free Software Foundation, baik
-# versi 3 dari Lisensi, atau (sesuai pilihan Anda) versi yang lebih baru.
-#
-# Program ini didistribusikan dengan harapan bermanfaat, tetapi TANPA
-# JAMINAN APA PUN; bahkan tanpa jaminan tersirat tentang
-# KEMAMPUAN DIPERDAGANGKAN atau KESESUAIAN UNTUK TUJUAN TERTENTU.
-# Lihat GNU General Public License untuk detail lebih lanjut.
-#
-# Anda seharusnya telah menerima salinan GNU General Public License
-# bersama program ini. Jika belum, lihat <https://www.gnu.org/licenses/>.
-#
-# premanterminal.sh v3 — Orkestrasi scanning + OSINT modular untuk pentest
-# situs sendiri. Output berwarna ala RapidScan, dengan verdict per tool
-# (OK / INFO / LOW / MEDIUM / HIGH / CRITICAL / SKIP / ERROR).
-#
-# PENTING: Jalankan ini HANYA terhadap target yang memang milik Anda
-# atau yang Anda punya izin tertulis untuk mengujinya.
-#
-# Pemakaian ringkas:
-#   ./premanterminal.sh -u https://contoh.com --osint
-#   ./premanterminal.sh -u https://contoh.com --all
-#   ./premanterminal.sh -h        (daftar lengkap opsi)
-#
-# Hasil disimpan ke folder per bulan, mis. "2026-12 Desember/".
-#
 
 set -uo pipefail
 
-VERSION="3.0"
+VERSION="3.1"
 TARGET=""
 OSINT_DOMAIN=""
 GITHUB_ORG=""
@@ -47,18 +14,14 @@ CONFIG_FILE="${PREMAN_CONFIG:-$HOME/.premanterminal.conf}"
 HIBP_API_KEY="${HIBP_API_KEY:-}"
 GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 WPSCAN_API_TOKEN="${WPSCAN_API_TOKEN:-}"
+SHODAN_API_KEY="${SHODAN_API_KEY:-}"
 
-# Urutan eksekusi: ringan/pasif -> berat/aktif
-ORDER=(wafw00f whatweb whois asn crtsh subfinder assetfinder amass dnsrecon fierce theharvester gau waybackurls internetdb trufflehog hibp metadata httpx nmap sslscan nuclei nikto wpscan wapiti zap)
-# Grup --osint: hanya sumber pasif (tidak menyentuh server target secara langsung)
+ORDER=(wafw00f whatweb whois asn crtsh subfinder assetfinder amass dnsrecon fierce theharvester gau waybackurls internetdb shodan trufflehog hibp metadata httpx nmap sslscan nuclei nikto wpscan wapiti zap)
 OSINT_GROUP=(whois asn crtsh subfinder assetfinder amass gau waybackurls internetdb theharvester)
 
 declare -A RUN
 for k in "${ORDER[@]}"; do RUN[$k]=0; done
 
-# ---------------------------------------------------------------------------
-# Warna (otomatis mati kalau output bukan terminal / NO_COLOR di-set / --no-color)
-# ---------------------------------------------------------------------------
 setup_colors() {
     if [ "$USE_COLOR" -eq 1 ] && [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
         RST=$'\033[0m';  BOLD=$'\033[1m'
@@ -73,7 +36,7 @@ setup_colors
 
 print_usage() {
     cat << 'USAGE_EOF'
-premanterminal.sh v3 — Orkestrasi scanning + OSINT modular untuk pentest situs sendiri
+premanterminal-v3.1.sh — Orkestrasi scanning + OSINT modular untuk pentest situs sendiri
 
 PERINGATAN:
   Jalankan HANYA terhadap target yang memang milik Anda, atau yang
@@ -81,8 +44,8 @@ PERINGATAN:
   terhadap sistem orang lain melanggar hukum.
 
 PEMAKAIAN:
-  ./premanterminal.sh -u <url-atau-domain> [opsi scan...]
-  ./premanterminal.sh -h | --help
+  ./premanterminal-v3.1.sh -u <url-atau-domain> [opsi scan...]
+  ./premanterminal-v3.1.sh -h | --help
 
 OPSI WAJIB:
   -u, --url <target>      URL atau domain target, mis. https://contoh.com
@@ -121,6 +84,8 @@ OPSI SCAN — OSINT (butuh kredensial / kontak ke DNS target):
   --fierce                Enumerasi DNS/subdomain tambahan
   --trufflehog            Cari secret bocor di repo GitHub organisasi
                           (butuh --github-org; GITHUB_TOKEN disarankan)
+  --shodan                Subdomain & eksposur terindeks via Shodan API
+                          (butuh SHODAN_API_KEY; memakai query credit)
   --hibp                  Akun domain yang ada di breach (butuh HIBP_API_KEY,
                           domain harus terverifikasi di akun HIBP Anda)
   --metadata              Metadata dokumen publik (pdf/docx/xlsx) via exiftool
@@ -149,11 +114,11 @@ OPSI LAIN:
   -h, --help              Tampilkan bantuan ini lalu keluar
 
 CONTOH:
-  ./premanterminal.sh -u https://contoh.com --osint
-  ./premanterminal.sh -u https://www.contoh.com -d contoh.com --osint --httpx
-  ./premanterminal.sh -u https://contoh.com --osint --expand --nuclei
-  ./premanterminal.sh -u https://contoh.com --nmap --sslscan --nikto
-  ./premanterminal.sh -u https://contoh.com --trufflehog --github-org contohorg
+  ./premanterminal-v3.1.sh -u https://contoh.com --osint
+  ./premanterminal-v3.1.sh -u https://www.contoh.com -d contoh.com --osint --httpx
+  ./premanterminal-v3.1.sh -u https://contoh.com --osint --expand --nuclei
+  ./premanterminal-v3.1.sh -u https://contoh.com --nmap --sslscan --nikto
+  ./premanterminal-v3.1.sh -u https://contoh.com --trufflehog --github-org contohorg
 
 ARTI VERDICT:
   OK        tidak ada temuan / hasil baik
@@ -211,9 +176,6 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# ---------------------------------------------------------------------------
-# Konfigurasi API key (dibaca per-baris, TIDAK di-source supaya aman)
-# ---------------------------------------------------------------------------
 init_config() {
     if [ -e "$CONFIG_FILE" ]; then
         echo "File sudah ada: $CONFIG_FILE (tidak ditimpa)"
@@ -221,17 +183,10 @@ init_config() {
     fi
     ( umask 077
       cat > "$CONFIG_FILE" << 'CONF_EOF'
-# premanterminal — konfigurasi API key. Biarkan kosong untuk melewati tool terkait.
-# File ini sebaiknya chmod 600 dan JANGAN di-commit ke git.
-
-# Have I Been Pwned (https://haveibeenpwned.com/API/Key) — untuk --hibp
 HIBP_API_KEY=
-
-# GitHub token (read-only cukup) — untuk --trufflehog, menghindari rate limit
 GITHUB_TOKEN=
-
-# WPScan API token (https://wpscan.com/api) — data kerentanan plugin/tema di --wpscan
 WPSCAN_API_TOKEN=
+SHODAN_API_KEY=
 CONF_EOF
     )
     chmod 600 "$CONFIG_FILE"
@@ -246,7 +201,7 @@ load_config() {
     if [ "${perm: -2}" != "00" ]; then
         echo "${YEL}⚠ Izin $CONFIG_FILE terlalu longgar ($perm). Jalankan: chmod 600 \"$CONFIG_FILE\"${RST}"
     fi
-    for k in HIBP_API_KEY GITHUB_TOKEN WPSCAN_API_TOKEN; do
+    for k in HIBP_API_KEY GITHUB_TOKEN WPSCAN_API_TOKEN SHODAN_API_KEY; do
         v=$(grep -E "^[[:space:]]*${k}=" "$CONFIG_FILE" | tail -n1 | cut -d= -f2- \
             | sed -E "s/^[[:space:]]*[\"']?//; s/[\"']?[[:space:]]*\$//")
         [ -n "$v" ] && printf -v "$k" '%s' "$v"
@@ -258,7 +213,6 @@ load_config() {
 
 [ -n "$TARGET" ] || die_usage "target URL/domain wajib diisi dengan -u / --url"
 
-# --expand membutuhkan daftar host hidup
 if [ "$EXPAND" -eq 1 ]; then RUN[httpx]=1; fi
 
 TOTAL_SELECTED=0
@@ -267,9 +221,6 @@ for k in "${ORDER[@]}"; do TOTAL_SELECTED=$((TOTAL_SELECTED + RUN[$k])); done
 
 load_config
 
-# ---------------------------------------------------------------------------
-# Target: URL penuh (tool HTTP), host polos (tool DNS/port), dan domain OSINT
-# ---------------------------------------------------------------------------
 if [[ "$TARGET" =~ ^https?:// ]]; then
     TARGET_URL="$TARGET"
 else
@@ -284,9 +235,6 @@ DOMAIN_RE="${OSINT_DOMAIN//./\\.}"
 IS_IP=0
 [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && IS_IP=1
 
-# ---------------------------------------------------------------------------
-# Folder laporan per bulan "YYYY-MM NamaBulan" + direktori kerja sementara
-# ---------------------------------------------------------------------------
 MONTH_NUM=$(date +"%m")
 YEAR_NUM=$(date +"%Y")
 BULAN_ID=("Januari" "Februari" "Maret" "April" "Mei" "Juni" "Juli" "Agustus" "September" "Oktober" "November" "Desember")
@@ -304,7 +252,6 @@ WORKDIR=$(mktemp -d)
 SUBS_RAW="$WORKDIR/subs_raw.txt";  : > "$SUBS_RAW"
 URLS_RAW="$WORKDIR/urls_raw.txt";  : > "$URLS_RAW"
 
-# State hasil per tool
 declare -A TOOL_LEVEL TOOL_DETAIL TOOL_COUNT TOOL_TIME
 CRIT_COUNT=0; HIGH_COUNT=0; MED_COUNT=0; LOW_COUNT=0; INFO_COUNT=0
 CUR_IDX=0
@@ -325,6 +272,7 @@ declare -A TITLES=(
     [gau]="URL Historis (gau)"
     [waybackurls]="URL Arsip Wayback (waybackurls)"
     [internetdb]="Eksposur Internet (Shodan InternetDB)"
+    [shodan]="Subdomain & Eksposur (Shodan API)"
     [trufflehog]="Secret Bocor GitHub Org (trufflehog)"
     [hibp]="Kebocoran Kredensial (HIBP)"
     [metadata]="Metadata Dokumen Publik (exiftool)"
@@ -338,25 +286,20 @@ declare -A TITLES=(
     [zap]="ZAP Baseline Scan"
 )
 
-# Binary yang dibutuhkan tiap tool (httpx ditangani khusus)
 declare -A NEEDS=(
     [wafw00f]="wafw00f" [whatweb]="whatweb" [whois]="whois" [asn]="whois getent"
     [crtsh]="curl jq" [subfinder]="subfinder" [assetfinder]="assetfinder" [amass]="amass"
     [dnsrecon]="dnsrecon" [fierce]="fierce" [theharvester]="theHarvester"
-    [gau]="gau" [waybackurls]="waybackurls" [internetdb]="curl jq getent"
+    [gau]="gau" [waybackurls]="waybackurls" [internetdb]="curl jq getent" [shodan]="curl jq"
     [trufflehog]="trufflehog jq" [hibp]="curl jq" [metadata]="curl exiftool"
     [nmap]="nmap" [sslscan]="sslscan" [nuclei]="nuclei" [nikto]="nikto"
     [wpscan]="wpscan" [wapiti]="wapiti" [zap]="zap-baseline.py"
 )
 
-# Tool yang exit code non-nol-nya wajar saat ada temuan (ERROR hanya jika output kosong)
 TOLERANT=" nikto wpscan wapiti zap whois "
-# Tool yang butuh domain (bukan IP)
-DOMAIN_ONLY=" crtsh subfinder assetfinder amass dnsrecon fierce theharvester gau waybackurls hibp metadata "
-# Tool yang menampilkan remediasi walau verdict hanya INFO
+DOMAIN_ONLY=" crtsh subfinder assetfinder amass dnsrecon fierce theharvester gau waybackurls shodan hibp metadata "
 REMED_ON_INFO=" amass fierce subfinder assetfinder crtsh theharvester httpx "
 
-# Deteksi httpx milik ProjectDiscovery (di Kali ada paket lain bernama httpx)
 HTTPX_BIN=""
 if command -v httpx-toolkit >/dev/null 2>&1; then
     HTTPX_BIN="httpx-toolkit"
@@ -373,6 +316,7 @@ remediation_for() {
         dnsrecon)      echo "Pastikan zone transfer (AXFR) dinonaktifkan untuk pihak tak dikenal, dan record DNS tidak membocorkan infrastruktur internal." ;;
         gau|waybackurls) echo "Cek URL sensitif historis (backup, .env, .git, dump). Hapus file yang masih ada, blokir aksesnya di server, dan ganti kredensial bila pernah terekspos." ;;
         internetdb)    echo "Tutup port yang tidak perlu dan patch service yang terindeks rentan; verifikasi versi aslinya karena InternetDB menebak dari banner." ;;
+        shodan)        echo "Tutup service yang tidak perlu terekspos ke internet, patch versi yang terindeks rentan (verifikasi dulu karena data Shodan berasal dari banner dan bisa usang), dan batasi akses administratif lewat VPN atau allowlist IP." ;;
         trufflehog)    echo "Revoke & rotasi secret yang bocor SEGERA, bersihkan histori git, lalu aktifkan secret scanning/push protection di GitHub." ;;
         hibp)          echo "Paksa reset password akun terdampak, aktifkan MFA, dan edukasi pengguna agar tidak memakai ulang password." ;;
         metadata)      echo "Bersihkan metadata dokumen sebelum dipublikasikan (mis. exiftool -all= atau fitur Inspect Document di Office)." ;;
@@ -388,9 +332,6 @@ remediation_for() {
     esac
 }
 
-# ---------------------------------------------------------------------------
-# Fungsi tool yang butuh lebih dari satu perintah (dijalankan lewat run_section)
-# ---------------------------------------------------------------------------
 resolve_ip() { getent ahostsv4 "$1" 2>/dev/null | awk 'NR==1{print $1}'; }
 
 tool_asn() {
@@ -427,10 +368,58 @@ tool_internetdb() {
     echo "Vulns: $(printf '%s' "$body" | jq -r '.vulns | join(", ")')"
 }
 
+shodan_call() {
+    local out="$1" path="$2" extra="${3:-}" url
+    url="https://api.shodan.io/${path}?key=${SHODAN_API_KEY}"
+    [ -n "$extra" ] && url="${url}&${extra}"
+    printf 'url = "%s"\n' "$url" | curl -sS --max-time 30 -K - -o "$out" -w '%{http_code}'
+}
+
+tool_shodan() {
+    local body code ok=0
+    [[ "$OSINT_DOMAIN" =~ ^[a-z0-9.-]+$ ]] || { echo "Domain tidak valid untuk query Shodan."; return 1; }
+    [[ "$SHODAN_API_KEY" =~ ^[A-Za-z0-9]+$ ]] || { echo "Format SHODAN_API_KEY tidak valid."; return 1; }
+    body=$(mktemp -p "$WORKDIR")
+
+    code=$(shodan_call "$body" "api-info") || { echo "Gagal menghubungi Shodan API."; return 1; }
+    case "$code" in
+        200) echo "Plan: $(jq -r '.plan // "?"' "$body")"
+             echo "Query_credits: $(jq -r '.query_credits // "?"' "$body")" ;;
+        401) echo "API key Shodan ditolak (HTTP 401)."; return 1 ;;
+        429) echo "Rate limit Shodan (HTTP 429), coba lagi nanti."; return 1 ;;
+        *)   echo "HTTP $code dari Shodan api-info."; return 1 ;;
+    esac
+
+    sleep 1
+    code=$(shodan_call "$body" "dns/domain/${OSINT_DOMAIN}") || code="000"
+    case "$code" in
+        200) jq -r --arg d "$OSINT_DOMAIN" '.subdomains[]? | select(length > 0) | "Subdomain: \(.).\($d)"' "$body"
+             ok=1 ;;
+        402|403) echo "DNS API Shodan tidak tersedia pada plan/kredit ini (HTTP $code)." ;;
+        429) echo "Rate limit Shodan pada DNS API (HTTP 429)." ;;
+        *)   echo "DNS API Shodan gagal (HTTP $code)." ;;
+    esac
+
+    sleep 1
+    code=$(shodan_call "$body" "shodan/host/search" "query=hostname:${OSINT_DOMAIN}") || code="000"
+    case "$code" in
+        200) jq -r '.matches[]? | "Host: \(.ip_str):\(.port)/\(.transport // "tcp") \(.product // "-") \(.version // "") \((.hostnames // []) | join(","))"' "$body"
+             echo "Host_terindeks: $(jq -r '[.matches[]?.ip_str] | unique | length' "$body")"
+             echo "Port_terbuka: $(jq -r '[.matches[]?.port] | unique | sort | join(",")' "$body")"
+             jq -r '[.matches[]? | (.vulns // {}) | if type == "object" then keys[] else .[] end] | unique | .[] | "Vuln: \(.)"' "$body"
+             echo "Vuln_CVE: $(jq -r '[.matches[]? | (.vulns // {}) | if type == "object" then keys[] else .[] end] | unique | length' "$body")"
+             ok=1 ;;
+        402|403) echo "Pencarian Shodan tidak tersedia pada plan/kredit ini (HTTP $code)." ;;
+        429) echo "Rate limit Shodan pada pencarian (HTTP 429)." ;;
+        *)   echo "Pencarian Shodan gagal (HTTP $code)." ;;
+    esac
+
+    [ "$ok" -eq 1 ] || { echo "Tidak ada endpoint Shodan yang bisa dipakai pada plan ini."; return 1; }
+}
+
 tool_trufflehog() {
     local args=(github --org="$GITHUB_ORG" --json --no-update)
     [ -n "$GITHUB_TOKEN" ] && args+=(--token="$GITHUB_TOKEN")
-    # Hanya metadata temuan yang ditulis ke log — isi secret (field Raw) TIDAK disimpan.
     trufflehog "${args[@]}" 2>/dev/null | jq -c '{Detector:.DetectorName, Verified:.Verified, Repo:(.SourceMetadata.Data.Github.repository // ""), File:(.SourceMetadata.Data.Github.file // ""), Link:(.SourceMetadata.Data.Github.link // "")}'
 }
 
@@ -440,7 +429,6 @@ tool_hibp() {
     code=$(curl -sS --max-time 30 -o "$body" -w '%{http_code}' \
         -H "hibp-api-key: ${HIBP_API_KEY}" -H "user-agent: premanterminal" \
         "https://haveibeenpwned.com/api/v3/breacheddomain/${OSINT_DOMAIN}") || return 1
-    # Alamat email TIDAK dicetak/disimpan — hanya jumlah dan nama breach.
     case "$code" in
         200) echo "Akun_terdampak: $(jq 'length' "$body")"
              echo "Breach: $(jq -r '[.[][]] | unique | join(", ")' "$body")" ;;
@@ -455,7 +443,6 @@ tool_hibp() {
 tool_metadata() {
     local dl="$WORKDIR/docs" urls u f n=0
     mkdir -p "$dl"
-    # Hanya dokumen dari domain target (menghindari mengunduh dari pihak ketiga)
     urls=$(sort -u "$URLS_RAW" \
         | grep -Ei "^https?://([^/]*\.)?${DOMAIN_RE}(:[0-9]+)?/" \
         | grep -Ei '\.(pdf|docx?|xlsx?|pptx?|odt|ods)(\?|$)' | head -n 20)
@@ -474,15 +461,11 @@ tool_httpx() {
     "$HTTPX_BIN" -l "$SUBS_FILE" -silent -status-code -title -tech-detect -no-color -timeout 10 -threads 25
 }
 
-# Gabungkan semua subdomain (dari tiap sumber) + host utama -> SUBS_FILE
 merge_subdomains() {
     { echo "$OSINT_DOMAIN"; [ "$IS_IP" -eq 0 ] && [ "$HOST" != "$OSINT_DOMAIN" ] && echo "$HOST"; cat "$SUBS_RAW"; } \
         | tr 'A-Z' 'a-z' | grep -E '^[a-z0-9._-]+$' | sort -u > "$SUBS_FILE"
 }
 
-# ---------------------------------------------------------------------------
-# Syarat tool: tool terinstall + prasyarat lain. Mengembalikan alasan SKIP (kosong = bisa jalan)
-# ---------------------------------------------------------------------------
 missing_reason() {
     local key="$1" b missing=""
     if [ "$key" = "httpx" ]; then
@@ -498,15 +481,12 @@ missing_reason() {
     fi
     case "$key" in
         trufflehog) [ -n "$GITHUB_ORG" ] || echo "butuh --github-org <org>" ;;
+        shodan)     [ -n "$SHODAN_API_KEY" ] || echo "butuh SHODAN_API_KEY di $CONFIG_FILE" ;;
         hibp)       [ -n "$HIBP_API_KEY" ] || echo "butuh HIBP_API_KEY di $CONFIG_FILE" ;;
         metadata)   [ -s "$URLS_RAW" ] || echo "butuh hasil --gau/--waybackurls terlebih dulu" ;;
     esac
 }
 
-# ---------------------------------------------------------------------------
-# Verdict: level numerik -> label/ikon/warna
-#   -2 SKIP | -1 ERROR | 0 OK | 1 INFO | 2 LOW | 3 MEDIUM | 4 HIGH | 5 CRITICAL
-# ---------------------------------------------------------------------------
 level_style() {
     case "$1" in
         -2) TAG="SKIP";     ICON="–"; COL="$GRY" ;;
@@ -520,16 +500,13 @@ level_style() {
     esac
 }
 
-print_result() {   # level label detail secs
+print_result() {
     level_style "$1"
     printf '  %s%s%s %-50s %s%-8s%s %s[%02d:%02d]%s %s\n' \
         "$COL" "$ICON" "$RST" "${2:0:50}" "$COL" "$TAG" "$RST" \
         "$GRY" "$(($4 / 60))" "$(($4 % 60))" "$RST" "$3"
 }
 
-# ---------------------------------------------------------------------------
-# Spinner (hanya tampil di terminal interaktif)
-# ---------------------------------------------------------------------------
 SPINNER_CHARS='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
 
 start_spinner() {
@@ -569,12 +546,9 @@ cleanup() {
 trap cleanup EXIT
 trap 'echo; echo "${YEL}Dibatalkan oleh pengguna.${RST}"; exit 130' INT TERM
 
-# ---------------------------------------------------------------------------
-# Analisis hasil per tool -> V_LEVEL, V_DETAIL, V_COUNT
-# ---------------------------------------------------------------------------
 cnt() { local n; n=$(grep -Eic -- "$1" "$2" 2>/dev/null); echo "${n:-0}"; }
 
-days_until() {   # $1 = string tanggal -> sisa hari (negatif = sudah lewat)
+days_until() {
     local ts
     ts=$(date -d "$1" +%s 2>/dev/null) || return 1
     echo $(( (ts - $(date +%s)) / 86400 ))
@@ -582,7 +556,7 @@ days_until() {   # $1 = string tanggal -> sisa hari (negatif = sudah lewat)
 
 extract_subs() { grep -Eoi "([a-z0-9_-]+\.)+${DOMAIN_RE}" "$1" 2>/dev/null | tr 'A-Z' 'a-z' | sort -u; }
 
-analyze_subdomain_tool() {   # file
+analyze_subdomain_tool() {
     local list total before after
     list=$(extract_subs "$1")
     if [ -z "$list" ]; then total=0; else total=$(printf '%s\n' "$list" | wc -l); fi
@@ -661,6 +635,23 @@ analyze() {
                 V_LEVEL=1; V_DETAIL="port terindeks: $d"
             else
                 V_LEVEL=0; V_DETAIL="tidak ada data eksposur terindeks"
+            fi ;;
+        shodan)
+            analyze_subdomain_tool "$f"
+            c=$V_COUNT; t="$V_DETAIL"
+            h=$(grep -m1 '^Host_terindeks:' "$f" | grep -oE '[0-9]+'); h=${h:-0}
+            n=$(grep -m1 '^Vuln_CVE:' "$f" | grep -oE '[0-9]+'); n=${n:-0}
+            d=$(grep -m1 '^Port_terbuka:' "$f" | sed 's/^Port_terbuka:[[:space:]]*//')
+            V_COUNT=$((h + c))
+            V_DETAIL="$h host terindeks, $t"
+            if [ "$n" -gt 0 ]; then
+                V_LEVEL=4; V_DETAIL="$n CVE terindeks (verifikasi versi), $V_DETAIL"
+            elif printf ',%s,' "$d" | grep -Eq ',(21|23|135|139|445|1433|1521|2049|3306|3389|5432|5900|6379|9200|11211|27017),'; then
+                V_LEVEL=3; V_DETAIL="service sensitif terindeks (port ${d:0:30}), $V_DETAIL"
+            elif [ "$h" -gt 0 ] || [ "$c" -gt 0 ]; then
+                V_LEVEL=1
+            else
+                V_LEVEL=0; V_DETAIL="tidak ada data Shodan untuk domain ini"
             fi ;;
         trufflehog)
             n=$(grep -c '^{"Detector"' "$f")
@@ -771,9 +762,6 @@ analyze() {
     esac
 }
 
-# ---------------------------------------------------------------------------
-# Jalankan satu tool: log, spinner, analisis, cetak verdict berwarna
-# ---------------------------------------------------------------------------
 run_section() {
     local key="$1" title="$2" reason tmp clean rc t0 dt label
     shift 2
@@ -804,21 +792,19 @@ run_section() {
     stop_spinner
     dt=$(( $(date +%s) - t0 ))
 
-    # Buang kode warna ANSI sebelum dianalisis
     sed -E 's/\x1b\[[0-9;?]*[a-zA-Z]//g' "$tmp" | tr -d '\r' > "$clean"
 
     analyze "$key" "$clean"
 
     if [ "$rc" -ne 0 ]; then
         if [[ "$TOLERANT" == *" $key "* ]] && [ -s "$clean" ]; then
-            :   # exit non-nol wajar untuk tool ini bila ada output
+            :
         else
             V_LEVEL=-1
             V_DETAIL="exit $rc: $(grep -v '^[[:space:]]*$' "$clean" | tail -n1 | cut -c1-70)"
         fi
     fi
 
-    # Log: untuk output raksasa (gau/wayback) simpan 500 baris pertama saja
     case "$key" in
         gau|waybackurls)
             head -n 500 "$tmp" >> "$LOGFILE"
@@ -832,9 +818,6 @@ run_section() {
     rm -f "$tmp" "$clean"
 }
 
-# ---------------------------------------------------------------------------
-# Banner, konfirmasi scope, preflight
-# ---------------------------------------------------------------------------
 print_banner() {
     echo "${RED}  ╔═╗╦═╗╔═╗╔╦╗╔═╗╔╗╔ ${YEL}╔╦╗╔═╗╦═╗╔╦╗╦╔╗╔╔═╗╦  ${RST}"
     echo "${RED}  ╠═╝╠╦╝║╣ ║║║╠═╣║║║ ${YEL} ║ ║╣ ╠╦╝║║║║║║║╠═╣║  ${RST}"
@@ -860,7 +843,7 @@ confirm_scope() {
     esac
 }
 
-confirm_expand() {   # tampilkan daftar host hidup, minta konfirmasi scope
+confirm_expand() {
     local total
     total=$(wc -l < "$ALIVE_FILE")
     echo ""
@@ -880,7 +863,6 @@ confirm_scope
 
 mkdir -p "$REPORT_DIR"
 
-# Preflight: beri tahu tool terpilih yang akan di-skip (metadata & hibp dicek saat jalan)
 PRE_SKIP=""
 for key in "${ORDER[@]}"; do
     [ "${RUN[$key]}" -eq 1 ] || continue
@@ -899,7 +881,6 @@ if [ -n "$PRE_SKIP" ]; then
 fi
 echo ""
 
-# Header file log
 {
     echo "=================================================================="
     echo " LAPORAN SCAN (premanterminal v${VERSION})"
@@ -911,9 +892,6 @@ echo ""
     echo "=================================================================="
 } > "$LOGFILE"
 
-# ---------------------------------------------------------------------------
-# Eksekusi sesuai urutan: recon -> OSINT pasif -> probe -> infra -> web app
-# ---------------------------------------------------------------------------
 launch() {
     local key="$1" T="${TITLES[$1]}"
     case "$key" in
@@ -931,6 +909,7 @@ launch() {
         gau)          run_section "$key" "$T" gau "$OSINT_DOMAIN" ;;
         waybackurls)  run_section "$key" "$T" waybackurls "$OSINT_DOMAIN" ;;
         internetdb)   run_section "$key" "$T" tool_internetdb ;;
+        shodan)       run_section "$key" "$T" tool_shodan ;;
         trufflehog)   run_section "$key" "$T" tool_trufflehog ;;
         hibp)         run_section "$key" "$T" tool_hibp ;;
         metadata)     run_section "$key" "$T" tool_metadata ;;
@@ -966,9 +945,6 @@ SUBS_TOTAL=$(wc -l < "$SUBS_FILE")
 [ -s "$SUBS_RAW" ] || rm -f "$SUBS_FILE"
 [ -s "$ALIVE_FILE" ] || rm -f "$ALIVE_FILE"
 
-# ---------------------------------------------------------------------------
-# Statistik verdict
-# ---------------------------------------------------------------------------
 declare -A STAT=([-2]=0 [-1]=0 [0]=0 [1]=0 [2]=0 [3]=0 [4]=0 [5]=0)
 MAX_LEVEL=0
 for key in "${ORDER[@]}"; do
@@ -978,9 +954,6 @@ for key in "${ORDER[@]}"; do
     [ "$lv" -gt "$MAX_LEVEL" ] && MAX_LEVEL=$lv
 done
 
-# ---------------------------------------------------------------------------
-# Executive summary (file teks polos)
-# ---------------------------------------------------------------------------
 verdict_label() { level_style "$1"; echo "$TAG"; }
 
 {
@@ -1052,9 +1025,6 @@ verdict_label() { level_style "$1"; echo "$TAG"; }
     echo "=================================================================="
 } >> "$LOGFILE"
 
-# ---------------------------------------------------------------------------
-# Rekap berwarna di terminal
-# ---------------------------------------------------------------------------
 echo ""
 echo "${WHT}══════════════════════════ RINGKASAN HASIL ══════════════════════════${RST}"
 printf '  %s✔ OK %d%s   %sℹ INFO %d%s   %s● LOW %d%s   %s▲ MEDIUM %d%s   %s▲ HIGH %d%s   %s‼ CRITICAL %d%s   %s– SKIP %d%s   %s✖ ERROR %d%s\n' \
