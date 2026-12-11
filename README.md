@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🕷️ premanterminal-v3.1.sh
+# premanterminal-v3.1.sh
 
 ### Multi-Tool Web Vulnerability Scanner & OSINT Orchestrator untuk Kali Linux
 
@@ -16,40 +16,40 @@
 
 ---
 
-## 🎯 Apa itu ini?
+## Apa itu ini?
 
-**premanterminal-v3.1.sh** adalah script orkestrasi yang menjalankan 25 tool recon, OSINT, dan security testing favorit di Kali Linux secara berurutan — jadi kamu nggak perlu buka tab terminal satu-satu buat `nikto`, `nuclei`, `nmap`, `subfinder`, `trufflehog`, dan kawan-kawannya.
+**premanterminal-v3.1.sh** adalah script orkestrasi yang menjalankan 26 tool recon, OSINT, dan security testing favorit di Kali Linux secara berurutan — jadi kamu nggak perlu buka tab terminal satu-satu buat `nikto`, `nuclei`, `nmap`, `subfinder`, `trufflehog`, dan kawan-kawannya.
 
 Terinspirasi dari tool seperti **RapidScan**, tapi dengan tambahan tool modern (Nuclei dengan template yang selalu up-to-date), **OSINT yang hasilnya benar-benar dipakai untuk scan berikutnya**, tampilan berwarna dengan verdict per tool, dan laporan yang rapi: log detail per tool **dan** executive summary.
 
-> ⚠️ **Disclaimer penting**: Tool ini dibuat untuk pengujian keamanan terhadap sistem yang **kamu miliki sendiri** atau yang kamu **punya izin tertulis** untuk mengujinya. Scanning tanpa izin terhadap sistem orang lain adalah tindakan ilegal. Gunakan dengan tanggung jawab — kamu bukan villain di sini. 🕸️
+> **Disclaimer penting**: Tool ini dibuat untuk pengujian keamanan terhadap sistem yang **kamu miliki sendiri** atau yang kamu **punya izin tertulis** untuk mengujinya. Scanning tanpa izin terhadap sistem orang lain adalah tindakan ilegal. Gunakan dengan tanggung jawab — kamu bukan villain di sini.
 
 ---
 
-## ✨ Fitur
+## Fitur
 
 | Kategori | Tool yang Dijalankan |
 |---|---|
-| 🔍 **Recon** | wafw00f, whatweb |
-| 🕵️ **OSINT pasif** | whois, ASN (Team Cymru), crt.sh, subfinder, assetfinder, amass, gau, waybackurls, Shodan InternetDB, theHarvester |
-| 🔑 **OSINT lanjutan** | dnsrecon, fierce, trufflehog (GitHub org), HIBP (kebocoran kredensial), metadata dokumen (exiftool) |
-| 🌐 **Probe & Infrastruktur** | httpx, nmap, sslscan |
-| 🛡️ **Aplikasi Web** | nuclei, nikto, wpscan, wapiti, zap-baseline |
+| **Recon** | wafw00f, whatweb |
+| **OSINT pasif** | whois, ASN (Team Cymru), crt.sh, subfinder, assetfinder, amass, gau, waybackurls, Shodan InternetDB, theHarvester |
+| **OSINT lanjutan** | dnsrecon, fierce, Shodan API (subdomain & eksposur terindeks), trufflehog (GitHub org), HIBP (kebocoran kredensial), metadata dokumen (exiftool) |
+| **Probe & Infrastruktur** | httpx, nmap, sslscan |
+| **Aplikasi Web** | nuclei, nikto, wpscan, wapiti, zap-baseline |
 
 **Highlight lainnya:**
-- 🎨 **Output berwarna + verdict per tool** — `OK / INFO / LOW / MEDIUM / HIGH / CRITICAL / SKIP / ERROR`, bukan sekadar spinner
-- ⏱️ Spinner dengan timer dan penanda progres `[03/18]` selama tool berjalan
-- 🧩 **OSINT nyambung ke scan:** semua subdomain dari berbagai sumber digabung & didedup, lalu di-probe `httpx` jadi daftar host hidup
-- 🔭 Mode `--expand`: Nuclei ikut memindai semua host hidup hasil OSINT (dengan konfirmasi scope dulu)
-- 📁 Hasil otomatis terorganisir per bulan (`2026-12 Desember/`, dst)
-- 📊 Executive summary dengan verdict per tool, severity Nuclei, dan rekomendasi remediasi ringkas
-- 🔐 API key dibaca dari file config (`chmod 600`), bukan ditulis di command line
-- 🙈 Privasi: log **tidak menyimpan isi secret** (trufflehog) maupun **alamat email** (HIBP)
-- 🚫 Tool yang belum terinstall atau syaratnya belum terpenuhi otomatis di-**SKIP** dengan alasan jelas, script nggak crash
+- **Output berwarna + verdict per tool** — `OK / INFO / LOW / MEDIUM / HIGH / CRITICAL / SKIP / ERROR`, bukan sekadar spinner
+- Spinner dengan timer dan penanda progres `[03/18]` selama tool berjalan
+- **OSINT nyambung ke scan:** semua subdomain dari berbagai sumber digabung & didedup, lalu di-probe `httpx` jadi daftar host hidup
+- Mode `--expand`: Nuclei ikut memindai semua host hidup hasil OSINT (dengan konfirmasi scope dulu)
+- Hasil otomatis terorganisir per bulan (`2026-12 Desember/`, dst)
+- Executive summary dengan verdict per tool, severity Nuclei, dan rekomendasi remediasi ringkas
+- API key dibaca dari file config (`chmod 600`), bukan ditulis di command line
+- Privasi: log **tidak menyimpan isi secret** (trufflehog) maupun **alamat email** (HIBP)
+- Tool yang belum terinstall atau syaratnya belum terpenuhi otomatis di-**SKIP** dengan alasan jelas, script nggak crash
 
 ---
 
-## 📦 Instalasi
+## Instalasi
 
 ```bash
 git clone https://github.com/premanterminal/premanterminal-scanner.git
@@ -78,7 +78,7 @@ go install -v github.com/lc/gau/v2/cmd/gau@latest
 # trufflehog: ikuti panduan install resmi di https://github.com/trufflesecurity/trufflehog
 ```
 
-> 💡 **Catatan `httpx`:** di Kali ada paket lain bernama `httpx` (klien HTTP Python). Script ini otomatis mencari `httpx-toolkit` atau `httpx` milik ProjectDiscovery. Kalau tool yang salah yang terinstall, `--httpx` akan di-SKIP.
+> **Catatan `httpx`:** di Kali ada paket lain bernama `httpx` (klien HTTP Python). Script ini otomatis mencari `httpx-toolkit` atau `httpx` milik ProjectDiscovery. Kalau tool yang salah yang terinstall, `--httpx` akan di-SKIP.
 
 ### Konfigurasi API key (opsional)
 
@@ -92,12 +92,13 @@ nano ~/.premanterminal.conf
 | `HIBP_API_KEY` | `--hibp` | Domain harus sudah terverifikasi di akun HIBP kamu |
 | `GITHUB_TOKEN` | `--trufflehog` | Token read-only cukup; menghindari rate limit |
 | `WPSCAN_API_TOKEN` | `--wpscan` | Tanpa token, data kerentanan plugin/tema terbatas |
+| `SHODAN_API_KEY` | `--shodan` | Endpoint DNS dan pencarian bergantung pada plan akun Shodan dan dapat memakai query credit |
 
 Kalau key kosong, tool terkait di-SKIP — tool lain tetap jalan. Pakai `--config <file>` untuk lokasi lain.
 
 ---
 
-## 🚀 Cara Pakai
+## Cara Pakai
 
 ```bash
 # Tampilkan semua opsi yang tersedia
@@ -123,6 +124,9 @@ Kalau key kosong, tool terkait di-SKIP — tool lain tetap jalan. Pakai `--confi
 
 # Cek WordPress site
 ./premanterminal-v3.1.sh -u https://targetmu.com --wpscan
+
+# Subdomain & eksposur via Shodan API (butuh SHODAN_API_KEY)
+./premanterminal-v3.1.sh -u https://targetmu.com --shodan
 ```
 
 ### Opsi Lengkap
@@ -160,6 +164,7 @@ OSINT PASIF:
 OSINT LANJUTAN (butuh kredensial / kontak ke DNS target):
   --dnsrecon              Enumerasi DNS (record, zone transfer)
   --fierce                Enumerasi DNS/subdomain tambahan
+  --shodan                Subdomain & eksposur terindeks via Shodan API (butuh SHODAN_API_KEY)
   --trufflehog            Secret bocor di repo GitHub organisasi
   --hibp                  Akun domain yang ada di breach (butuh HIBP_API_KEY)
   --metadata              Metadata dokumen publik (pdf/docx/xlsx) via exiftool
@@ -182,68 +187,69 @@ GABUNGAN:
   --all                   SEMUA opsi (yang syaratnya belum terpenuhi di-SKIP)
 ```
 
-> 🧪 `--osint` sengaja hanya berisi sumber pasif. `--dnsrecon`, `--fierce`, `--httpx`, dan `--metadata` berinteraksi langsung dengan infrastruktur target, sedangkan `--trufflehog` dan `--hibp` butuh kredensial/input tambahan, jadi harus dipilih sendiri (atau lewat `--all`).
+> `--osint` sengaja hanya berisi sumber pasif. `--dnsrecon`, `--fierce`, `--httpx`, dan `--metadata` berinteraksi langsung dengan infrastruktur target, sedangkan `--shodan`, `--trufflehog`, dan `--hibp` butuh kredensial/input tambahan, jadi harus dipilih sendiri (atau lewat `--all`).
 
 ---
 
-## 🎨 Arti Verdict
+## Arti Verdict
 
 | Verdict | Warna | Arti |
 |---|---|---|
-| ✔ **OK** | 🟢 hijau | Tidak ada temuan / hasil baik |
-| ℹ **INFO** | 🔵 cyan | Informasi saja (daftar subdomain, teknologi terdeteksi, dll) |
-| ● **LOW** | 🔷 biru | Temuan ringan, perlu ditinjau |
-| ▲ **MEDIUM** | 🟡 kuning | Temuan menengah |
-| ▲ **HIGH** | 🟠 oranye | Temuan serius, prioritaskan |
-| ‼ **CRITICAL** | 🔴 merah | Temuan kritis, tangani segera |
-| – **SKIP** | ⚪ abu-abu | Dilewati (tool belum terinstall / syarat belum terpenuhi) |
-| ✖ **ERROR** | 🔴 merah | Tool gagal dijalankan (lihat log) |
+| **OK** | hijau | Tidak ada temuan / hasil baik |
+| **INFO** | cyan | Informasi saja (daftar subdomain, teknologi terdeteksi, dll) |
+| **LOW** | biru | Temuan ringan, perlu ditinjau |
+| **MEDIUM** | kuning | Temuan menengah |
+| **HIGH** | oranye | Temuan serius, prioritaskan |
+| **CRITICAL** | merah | Temuan kritis, tangani segera |
+| **SKIP** | abu-abu | Dilewati (tool belum terinstall / syarat belum terpenuhi) |
+| **ERROR** | merah | Tool gagal dijalankan (lihat log) |
 
 Contoh tampilan di terminal:
 
 ```
-  ✔ [01/18] Deteksi WAF (wafw00f)                      OK       [00:04] WAF terdeteksi: Cloudflare
-  ℹ [05/18] Subdomain Pasif (subfinder)                INFO     [00:09] 14 subdomain (12 baru)
-  ▲ [08/18] Enumerasi DNS (dnsrecon)                   HIGH     [00:06] ZONE TRANSFER (AXFR) TERBUKA!
-  ‼ [11/18] Secret Bocor GitHub Org (trufflehog)       CRITICAL [00:31] 1 secret TERVERIFIKASI aktif!
-  – [12/18] Kebocoran Kredensial (HIBP)                SKIP     [00:00] butuh HIBP_API_KEY di ~/.premanterminal.conf
+  [01/18] Deteksi WAF (wafw00f)                      OK       [00:04] WAF terdeteksi: Cloudflare
+  [05/18] Subdomain Pasif (subfinder)                INFO     [00:09] 14 subdomain (12 baru)
+  [08/18] Enumerasi DNS (dnsrecon)                   HIGH     [00:06] ZONE TRANSFER (AXFR) TERBUKA!
+  [11/18] Secret Bocor GitHub Org (trufflehog)       CRITICAL [00:31] 1 secret TERVERIFIKASI aktif!
+  [12/18] Kebocoran Kredensial (HIBP)                SKIP     [00:00] butuh HIBP_API_KEY di ~/.premanterminal.conf
 ```
 
-> ⚠️ Verdict **selain Nuclei** bersifat **heuristik** (berdasarkan pola output tool). Tetap verifikasi manual sebelum dianggap kerentanan nyata.
+> Verdict **selain Nuclei** bersifat **heuristik** (berdasarkan pola output tool). Tetap verifikasi manual sebelum dianggap kerentanan nyata.
 
 ---
 
-## 🧭 Urutan Scan (Kalau Dijalankan Satu Per Satu)
+## Urutan Scan (Kalau Dijalankan Satu Per Satu)
 
 Script mengeksekusi tool dalam urutan di bawah ini, baik lewat `--all` maupun saat kamu memilih beberapa opsi sekaligus. Polanya: **dari yang paling pasif/ringan → paling aktif/berat**, supaya hasil tahap awal bisa dipakai buat memutuskan tahap berikutnya (mis. kalau bukan WordPress, `wpscan` bisa di-skip).
 
 | # | Fase | Tool | Opsi | Kenapa di urutan ini? |
 |---|------|------|------|------------------------|
-| 1 | 🔍 Recon | wafw00f | `--wafw00f` | Cek WAF dulu — menentukan seberapa agresif scan berikutnya |
-| 2 | 🔍 Recon | whatweb | `--whatweb` | Fingerprint teknologi (CMS, framework, server) |
-| 3 | 🕵️ OSINT pasif | whois | `--whois` | Info registrar & tanggal expired domain |
-| 4 | 🕵️ OSINT pasif | ASN | `--asn` | Pemilik & range IP, supaya scope jelas |
-| 5 | 🕵️ OSINT pasif | crt.sh | `--crtsh` | Subdomain dari sertifikat SSL, tanpa API key |
-| 6 | 🕵️ OSINT pasif | subfinder | `--subfinder` | Subdomain dari banyak sumber pasif |
-| 7 | 🕵️ OSINT pasif | assetfinder | `--assetfinder` | Pelengkap subfinder |
-| 8 | 🕵️ OSINT pasif | amass | `--amass` | Enumerasi subdomain pasif (paling lambat di grup ini) |
-| 9 | 🔑 OSINT lanjutan | dnsrecon | `--dnsrecon` | Record DNS & cek zone transfer (bertanya ke DNS target) |
-| 10 | 🔑 OSINT lanjutan | fierce | `--fierce` | Pelengkap enumerasi DNS |
-| 11 | 🕵️ OSINT pasif | theHarvester | `--theharvester` | Email & host dari sumber publik |
-| 12 | 🕵️ OSINT pasif | gau | `--gau` | URL historis (endpoint lama, file backup) |
-| 13 | 🕵️ OSINT pasif | waybackurls | `--waybackurls` | URL arsip Wayback Machine |
-| 14 | 🕵️ OSINT pasif | InternetDB | `--internetdb` | Port/CVE terindeks Shodan tanpa menyentuh target |
-| 15 | 🔑 OSINT lanjutan | trufflehog | `--trufflehog` | Secret bocor di repo GitHub organisasi |
-| 16 | 🔑 OSINT lanjutan | HIBP | `--hibp` | Akun domain yang muncul di data breach |
-| 17 | 🔑 OSINT lanjutan | metadata | `--metadata` | Metadata dokumen publik (butuh hasil gau/wayback sebelumnya) |
-| 18 | 🌐 Probe | httpx | `--httpx` | Menggabungkan semua subdomain lalu mencari host yang hidup |
-| 19 | 🌐 Infrastruktur | nmap | `--nmap` | Port scan + versi service (mulai berinteraksi langsung) |
-| 20 | 🌐 Infrastruktur | sslscan | `--sslscan` | Cek konfigurasi SSL/TLS |
-| 21 | 🛡️ Web App | nuclei | `--nuclei` | Scan CVE & exposure berbasis template — cepat dan terarah |
-| 22 | 🛡️ Web App | nikto | `--nikto` | Misconfiguration web server (cukup berisik di log target) |
-| 23 | 🛡️ Web App | wpscan | `--wpscan` | **Kondisional** — relevan kalau langkah 2 mendeteksi WordPress |
-| 24 | 🛡️ Web App | wapiti | `--wapiti` | Black-box fuzzing (SQLi, XSS) — lebih lama & agresif |
-| 25 | 🛡️ Web App | zap-baseline | `--zap` | Terakhir karena paling berat dan memakan waktu |
+| 1 | Recon | wafw00f | `--wafw00f` | Cek WAF dulu — menentukan seberapa agresif scan berikutnya |
+| 2 | Recon | whatweb | `--whatweb` | Fingerprint teknologi (CMS, framework, server) |
+| 3 | OSINT pasif | whois | `--whois` | Info registrar & tanggal expired domain |
+| 4 | OSINT pasif | ASN | `--asn` | Pemilik & range IP, supaya scope jelas |
+| 5 | OSINT pasif | crt.sh | `--crtsh` | Subdomain dari sertifikat SSL, tanpa API key |
+| 6 | OSINT pasif | subfinder | `--subfinder` | Subdomain dari banyak sumber pasif |
+| 7 | OSINT pasif | assetfinder | `--assetfinder` | Pelengkap subfinder |
+| 8 | OSINT pasif | amass | `--amass` | Enumerasi subdomain pasif (paling lambat di grup ini) |
+| 9 | OSINT lanjutan | dnsrecon | `--dnsrecon` | Record DNS & cek zone transfer (bertanya ke DNS target) |
+| 10 | OSINT lanjutan | fierce | `--fierce` | Pelengkap enumerasi DNS |
+| 11 | OSINT pasif | theHarvester | `--theharvester` | Email & host dari sumber publik |
+| 12 | OSINT pasif | gau | `--gau` | URL historis (endpoint lama, file backup) |
+| 13 | OSINT pasif | waybackurls | `--waybackurls` | URL arsip Wayback Machine |
+| 14 | OSINT pasif | InternetDB | `--internetdb` | Port/CVE terindeks Shodan tanpa menyentuh target |
+| 15 | OSINT lanjutan | Shodan API | `--shodan` | Subdomain & service terindeks lewat API Shodan (butuh API key) |
+| 16 | OSINT lanjutan | trufflehog | `--trufflehog` | Secret bocor di repo GitHub organisasi |
+| 17 | OSINT lanjutan | HIBP | `--hibp` | Akun domain yang muncul di data breach |
+| 18 | OSINT lanjutan | metadata | `--metadata` | Metadata dokumen publik (butuh hasil gau/wayback sebelumnya) |
+| 19 | Probe | httpx | `--httpx` | Menggabungkan semua subdomain lalu mencari host yang hidup |
+| 20 | Infrastruktur | nmap | `--nmap` | Port scan + versi service (mulai berinteraksi langsung) |
+| 21 | Infrastruktur | sslscan | `--sslscan` | Cek konfigurasi SSL/TLS |
+| 22 | Web App | nuclei | `--nuclei` | Scan CVE & exposure berbasis template — cepat dan terarah |
+| 23 | Web App | nikto | `--nikto` | Misconfiguration web server (cukup berisik di log target) |
+| 24 | Web App | wpscan | `--wpscan` | **Kondisional** — relevan kalau langkah 2 mendeteksi WordPress |
+| 25 | Web App | wapiti | `--wapiti` | Black-box fuzzing (SQLi, XSS) — lebih lama & agresif |
+| 26 | Web App | zap-baseline | `--zap` | Terakhir karena paling berat dan memakan waktu |
 
 ### Contoh: jalan per fase
 
@@ -255,7 +261,7 @@ Script mengeksekusi tool dalam urutan di bawah ini, baik lewat `--all` maupun sa
 ./premanterminal-v3.1.sh -u https://targetmu.com --osint
 
 # Fase 3 — OSINT lanjutan (butuh API key / kontak ke DNS target)
-./premanterminal-v3.1.sh -u https://targetmu.com --dnsrecon --fierce --hibp --metadata
+./premanterminal-v3.1.sh -u https://targetmu.com --dnsrecon --fierce --shodan --hibp --metadata
 ./premanterminal-v3.1.sh -u https://targetmu.com --trufflehog --github-org namaorgmu
 
 # Fase 4 — Probe & infrastruktur
@@ -265,20 +271,20 @@ Script mengeksekusi tool dalam urutan di bawah ini, baik lewat `--all` maupun sa
 ./premanterminal-v3.1.sh -u https://targetmu.com --nuclei --nikto --wpscan --wapiti --zap
 ```
 
-> 💡 **Tips:** Karena subdomain dan URL dikumpulkan **selama satu kali jalan**, `--httpx` dan `--metadata` paling berguna kalau dijalankan bersamaan dengan sumber OSINT-nya (mis. `--osint --httpx --metadata`). Cek hasil WAF (langkah 1) sebelum masuk fase 5; kalau target di belakang WAF, pertimbangkan menurunkan intensitas scan atau koordinasikan dulu dengan pemilik sistem supaya IP kamu nggak diblokir.
+> **Tips:** Karena subdomain dan URL dikumpulkan **selama satu kali jalan**, `--httpx` dan `--metadata` paling berguna kalau dijalankan bersamaan dengan sumber OSINT-nya (mis. `--osint --httpx --metadata`). Cek hasil WAF (langkah 1) sebelum masuk fase 5; kalau target di belakang WAF, pertimbangkan menurunkan intensitas scan atau koordinasikan dulu dengan pemilik sistem supaya IP kamu nggak diblokir.
 
 ---
 
-## 📂 Struktur Output
+## Struktur Output
 
 Setiap scan menghasilkan folder per bulan secara otomatis:
 
 ```
-📁 2026-12 Desember/
- ├── 📄 targetmu.com_scan_20261211_143000.txt        ← Log detail tiap tool
- ├── 📄 targetmu.com_summary_20261211_143000.txt     ← Executive summary + verdict
- ├── 📄 targetmu.com_subdomains_20261211_143000.txt  ← Gabungan subdomain semua sumber
- └── 📄 targetmu.com_alive_20261211_143000.txt       ← Host hidup hasil httpx
+2026-12 Desember/
+ ├── targetmu.com_scan_20261211_143000.txt        ← Log detail tiap tool
+ ├── targetmu.com_summary_20261211_143000.txt     ← Executive summary + verdict
+ ├── targetmu.com_subdomains_20261211_143000.txt  ← Gabungan subdomain semua sumber
+ └── targetmu.com_alive_20261211_143000.txt       ← Host hidup hasil httpx
 ```
 
 File `subdomains` dan `alive` hanya dibuat kalau memang ada hasilnya.
@@ -320,23 +326,25 @@ Contoh isi **executive summary**:
 
 ---
 
-## 🔒 Keamanan & Privasi
+## Keamanan & Privasi
 
 - **Konfirmasi scope** muncul di awal setiap scan. Mode non-interaktif (mis. cron) wajib memakai `--yes`.
 - **`--expand`** menampilkan daftar semua host yang akan dipindai dan meminta konfirmasi lagi — hasil OSINT sering memuat aset pihak ketiga (CDN, SaaS) yang tidak boleh kamu scan.
 - **Metadata dokumen** hanya diunduh dari domain target, bukan dari domain pihak ketiga yang kebetulan ada di arsip URL.
 - **trufflehog:** log hanya memuat nama detector, repo, file, dan link — **isi secret tidak disimpan**. Kalau ada temuan terverifikasi, segera revoke dan rotasi.
 - **HIBP:** log hanya memuat jumlah akun dan nama breach, **tanpa alamat email**.
+- **Shodan:** log hanya memuat host, port, produk, versi, dan CVE; banner mentah tidak disimpan. API key dikirim lewat konfigurasi stdin ke `curl`, jadi tidak muncul di daftar proses maupun di log.
 - **File config** API key sebaiknya `chmod 600` dan jangan di-commit ke git (script memperingatkan kalau izinnya terlalu longgar).
 - OSINT atas karyawan atau individu (email pribadi, akun sosial) menyentuh data pribadi — batasi pada hal yang tercakup dalam scope engagement.
 
 ---
 
-## 🗺️ Roadmap
+## Roadmap
 
 - [x] OSINT: subdomain multi-sumber, URL historis, InternetDB, secret leak, breach check, metadata
 - [x] Output berwarna dengan verdict per tool
 - [x] File config API key
+- [x] Shodan API (subdomain & eksposur terindeks)
 - [ ] Export laporan ke format HTML/PDF
 - [ ] Mode authenticated scan (dengan session/cookie login)
 - [ ] Integrasi directory brute-force (ffuf/gobuster)
@@ -347,7 +355,7 @@ Contoh isi **executive summary**:
 
 ---
 
-## 🤝 Kontribusi
+## Kontribusi
 
 Pull request selalu diterima! Kalau mau nambah tool baru atau perbaiki bug:
 
@@ -357,17 +365,19 @@ Pull request selalu diterima! Kalau mau nambah tool baru atau perbaiki bug:
 4. Push ke branch (`git push origin fitur-keren`)
 5. Buka Pull Request
 
-Menambah tool baru cukup mendaftarkannya di `ORDER`, `TITLES`, `NEEDS`, fungsi `launch()`, dan `analyze()` (untuk verdict-nya).
+Menambah tool baru cukup mendaftarkannya di `ORDER`, `TITLES`, `NEEDS`, fungsi `launch()`, `analyze()` (untuk verdict-nya), dan `remediation_for()`. Tambahkan juga opsinya di teks bantuan dan di README ini.
+
+Sebelum membuat pull request, baca `AGENTS.md` lalu jalankan `bash scripts/antislop-check.sh`. Skrip itu memastikan tidak ada komentar di file `*.sh` dan tidak ada emoji di file `*.md`.
 
 ---
 
-## ⚖️ Legal
+## Legal
 
 Script ini dibuat untuk tujuan edukasi dan pengujian keamanan yang **sah dan terotorisasi**. Penulis tidak bertanggung jawab atas penyalahgunaan tool ini terhadap sistem yang tidak memiliki izin pengujian. Selalu dapatkan izin tertulis sebelum melakukan pentest terhadap sistem apa pun yang bukan milikmu.
 
 ---
 
-## 📜 Lisensi
+## Lisensi
 
 Project ini dilisensikan di bawah [GNU General Public License v3.0 atau yang lebih baru (GPL-3.0-or-later)](LICENSE).
 
@@ -375,8 +385,8 @@ Project ini dilisensikan di bawah [GNU General Public License v3.0 atau yang leb
 
 <div align="center">
 
-**Dibuat dengan ☕ dan rasa penasaran tingkat tinggi**
+**Dibuat dengan kopi dan rasa penasaran tingkat tinggi**
 
-*Your friendly neighborhood pentester* 🕸️
+*Your friendly neighborhood pentester*
 
 </div>
