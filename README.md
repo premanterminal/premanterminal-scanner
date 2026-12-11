@@ -10,7 +10,7 @@
   GANTI BARIS DI BAWAH INI dengan link GIF Spider-Man favoritmu dari Giphy/Tenor.
   Contoh format: ![Spider-Man](https://media.giphy.com/media/XXXXXXX/giphy.gif)
 -->
-![demo-placeholder](https://www.google.com/search?sca_esv=b7e1ff300f63ba6a&sxsrf=AKL5yDhBaiyrEq8po8XooRDpSi9hGAILyA:1796956585478&udm=2&fbs=ACAhTvwjFlKdX3lnICaHecODoaDZ3z1gnGTKdekbSBP2wJj99NIohFDkGq_ynQVXaMGx6mE0klRDEnx66p1N7dCam-tSYd7IuFM3idhCqIdyXawDndv_Sae_V_KjvZI4JugLPnI0KUIk4ftt0ZguDGlv9CEf5ZvVX-jEboGA5vw0E8BDqFmbGvuWpFsp1cz4yEjTwdxIq8uoV_UI5KxuKfNFfceQvpxG0A&q=spiderman+chibi+gif&sa=X&ved=2ahUKEwijztD3qMqYAxULxTgGHXE0G-wQtKgLegQIFxAB&biw=1440&bih=705&dpr=2#sv=CAMSURoyKhBlLXlzcVo3bFVmeV9MTXlNMg55c3FaN2xVZnlfTE15TToOMHFGQmgxUTVFRUhXWE0gBCoXCgFzEhBlLXlzcVo3bFVmeV9MTXlNGAEwARgHIKjAmbACSggQAhgBIAIoAQ)
+![Spider-Man](https://www.google.com/search?sca_esv=b7e1ff300f63ba6a&sxsrf=AKL5yDhBaiyrEq8po8XooRDpSi9hGAILyA:1796956585478&udm=2&fbs=ACAhTvwjFlKdX3lnICaHecODoaDZ3z1gnGTKdekbSBP2wJj99NIohFDkGq_ynQVXaMGx6mE0klRDEnx66p1N7dCam-tSYd7IuFM3idhCqIdyXawDndv_Sae_V_KjvZI4JugLPnI0KUIk4ftt0ZguDGlv9CEf5ZvVX-jEboGA5vw0E8BDqFmbGvuWpFsp1cz4yEjTwdxIq8uoV_UI5KxuKfNFfceQvpxG0A&q=spiderman+chibi+gif&sa=X&ved=2ahUKEwijztD3qMqYAxULxTgGHXE0G-wQtKgLegQIFxAB&biw=1440&bih=705&dpr=2#sv=CAMSURoyKhBlLXlzcVo3bFVmeV9MTXlNMg55c3FaN2xVZnlfTE15TToOMHFGQmgxUTVFRUhXWE0gBCoXCgFzEhBlLXlzcVo3bFVmeV9MTXlNGAEwARgHIKjAmbACSggQAhgBIAIoAQ)
 
 [![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Kali Linux](https://img.shields.io/badge/Kali%20Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
