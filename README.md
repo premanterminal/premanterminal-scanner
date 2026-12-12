@@ -223,23 +223,23 @@ Mulai v3.2, setiap scan menghasilkan **tiga jenis laporan** sekaligus: log dan s
 
 **Ringkasan:** banner tingkat risiko, kartu statistik, dan sebaran verdict.
 
-![Ringkasan laporan HTML](screenshots/report-html-1-ringkasan.png)
+![Ringkasan laporan HTML](report-html-1-ringkasan.png)
 
 **Case berat dan saran tindakan:** tiap temuan HIGH/CRITICAL punya kartu sendiri berisi temuan, target waktu, dan langkah perbaikan yang spesifik untuk jenis temuannya.
 
-![Case berat dan saran tindakan](screenshots/report-html-2-case-berat.png)
+![Case berat dan saran tindakan](report-html-2-case-berat.png)
 
 **Rencana aksi prioritas:** semua temuan LOW ke atas diurutkan dari yang paling mendesak.
 
-![Rencana aksi prioritas](screenshots/report-html-3-rencana-aksi.png)
+![Rencana aksi prioritas](report-html-3-rencana-aksi.png)
 
 **Hasil per tool:** verdict, detail, durasi, dan cuplikan output (di contoh ini `dnsrecon` dan `nmap` sedang dibuka).
 
-![Hasil per tool](screenshots/report-html-4-hasil-per-tool.png)
+![Hasil per tool](report-html-4-hasil-per-tool.png)
 
 Pratinjau halaman pertama laporan PDF:
 
-![Halaman pertama laporan PDF](screenshots/report-pdf-halaman-1.png)
+![Halaman pertama laporan PDF](report-pdf-halaman-1.png)
 
 ### Isi laporan
 
