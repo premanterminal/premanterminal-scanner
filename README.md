@@ -13,6 +13,7 @@
 [![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnubash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![Kali Linux](https://img.shields.io/badge/Kali%20Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
 [![License](https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge)](LICENSE)
+[![Dashboard](https://img.shields.io/badge/Dashboard-Rust-DEA584?style=for-the-badge&logo=rust&logoColor=black)](preman-dashboard/README.dashboard.md)
 
 </div>
 
@@ -52,6 +53,16 @@ Terinspirasi dari tool seperti **RapidScan**, tapi dengan tambahan tool modern (
 
 ---
 
+## Dashboard Web (Rust)
+
+Selain lewat terminal, premanterminal bisa dijalankan dari **dashboard web lokal** yang dibuat dengan Rust dan Tailwind. Isi target, centang tool, lalu pantau progres, grafik verdict, temuan, dan laporan langsung dari browser. Server hanya mendengarkan `127.0.0.1`.
+
+[![Tampilan dashboard Premanterminal](preman-dashboard/docs/dashboard-demo.svg)](preman-dashboard/README.dashboard.md)
+
+Cara install, variabel lingkungan, daftar fitur, tangkapan layar, dan catatan keamanan dashboard ada di satu tempat: **[preman-dashboard/README.dashboard.md](preman-dashboard/README.dashboard.md)**.
+
+---
+
 ## Instalasi
 
 ```bash
@@ -59,6 +70,8 @@ git clone https://github.com/premanterminal/premanterminal-scanner.git
 cd premanterminal-scanner
 chmod +x premanterminal-v3.2.sh
 ```
+
+Bagian ini untuk pemakaian lewat terminal. Kalau ingin memakai dashboard web, ikuti [panduan install dashboard](preman-dashboard/README.dashboard.md).
 
 ### Dependencies
 
