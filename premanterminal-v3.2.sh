@@ -195,6 +195,7 @@ init_config() {
         echo "File sudah ada: $CONFIG_FILE (tidak ditimpa)"
         exit 1
     fi
+    mkdir -p "$(dirname "$CONFIG_FILE")"
     ( umask 077
       cat > "$CONFIG_FILE" << 'CONF_EOF'
 HIBP_API_KEY=
@@ -874,16 +875,20 @@ analyze() {
 }
 
 run_section() {
-    local key="$1" title="$2" reason tmp clean rc t0 dt label
+    local key="$1" title="$2" reason tmp clean rc t0 dt label cmd_display secret
     shift 2
     CUR_IDX=$((CUR_IDX + 1))
     label=$(printf '[%02d/%02d] %s' "$CUR_IDX" "$TOTAL_SELECTED" "$title")
+    cmd_display="$*"
+    for secret in "${WPSCAN_API_TOKEN:-}" "${GITHUB_TOKEN:-}" "${SHODAN_API_KEY:-}" "${HIBP_API_KEY:-}"; do
+        [ -n "$secret" ] && cmd_display="${cmd_display//$secret/***}"
+    done
 
     {
         echo ""
         echo "=================================================================="
         echo "[$(date '+%Y-%m-%d %H:%M:%S')] $title"
-        echo "Command: $*"
+        echo "Command: $cmd_display"
         echo "=================================================================="
     } >> "$LOGFILE"
 
@@ -1486,7 +1491,7 @@ pdf_from_html() {
         for mode in --headless=new --headless; do
             rm -f "$out"
             timeout 120 "$bin" "$mode" --no-sandbox --disable-gpu --user-data-dir="$WORKDIR/chrome-profile" \
-                --no-pdf-header-footer --print-to-pdf="$out" "file://$abs" >/dev/null 2>&1
+                --no-pdf-header-footer --print-to-pdf="$out" "file://${abs// /%20}" >/dev/null 2>&1
             if [ -s "$out" ]; then PDF_ENGINE="$bin"; return 0; fi
         done
     done
