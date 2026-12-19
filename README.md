@@ -36,7 +36,7 @@ Terinspirasi dari tool seperti **RapidScan**, tapi dengan tambahan tool modern (
 | **OSINT pasif** | whois, ASN (Team Cymru), crt.sh, subfinder, assetfinder, amass, gau, waybackurls, Shodan InternetDB, theHarvester |
 | **OSINT lanjutan** | dnsrecon, fierce, Shodan API (subdomain & eksposur terindeks), trufflehog (GitHub org), HIBP (kebocoran kredensial), metadata dokumen (exiftool) |
 | **Probe & Infrastruktur** | httpx, nmap, sslscan |
-| **Aplikasi Web** | nuclei, nikto, wpscan, wapiti, zap-baseline |
+| **Aplikasi Web** | nuclei, nikto, ffuf, wpscan, wapiti, zap-baseline |
 
 **Highlight lainnya:**
 - **Output berwarna + verdict per tool** — `OK / INFO / LOW / MEDIUM / HIGH / CRITICAL / SKIP / ERROR`, bukan sekadar spinner
@@ -199,6 +199,7 @@ PROBE & INFRASTRUKTUR:
 APLIKASI WEB:
   --nuclei                CVE & exposure berbasis template
   --nikto                 Misconfiguration web server
+  --ffuf                  Directory & file brute-force (ffuf, pakai --wordlist)
   --wpscan                Scan WordPress
   --wapiti                Black-box web vuln scan (SQLi, XSS, dll)
   --zap                   Baseline scan (zap-baseline.py)
@@ -488,7 +489,8 @@ Contoh isi **executive summary**:
 - [x] Shodan API (subdomain & eksposur terindeks)
 - [x] Export laporan ke format HTML/PDF (gaya k6, lengkap dengan saran case berat)
 - [ ] Mode authenticated scan (dengan session/cookie login)
-- [ ] Integrasi directory brute-force (ffuf/gobuster)
+- [x] Integrasi directory brute-force (ffuf)
+- [ ] Integrasi directory brute-force (gobuster)
 - [ ] Integrasi Censys / SecurityTrails / `gitleaks`
 - [ ] Opsi framework OSINT lengkap (`spiderfoot` / `recon-ng`)
 - [ ] Parallel execution supaya scan lebih cepat

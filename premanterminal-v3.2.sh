@@ -6,6 +6,7 @@ VERSION="3.2"
 TARGET=""
 OSINT_DOMAIN=""
 GITHUB_ORG=""
+FFUF_WORDLIST=""
 EXPAND=0
 ASSUME_YES=0
 USE_COLOR=1
@@ -19,7 +20,7 @@ GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 WPSCAN_API_TOKEN="${WPSCAN_API_TOKEN:-}"
 SHODAN_API_KEY="${SHODAN_API_KEY:-}"
 
-ORDER=(wafw00f whatweb whois asn crtsh subfinder assetfinder amass dnsrecon fierce theharvester gau waybackurls internetdb shodan trufflehog hibp metadata httpx nmap sslscan nuclei nikto wpscan wapiti zap)
+ORDER=(wafw00f whatweb whois asn crtsh subfinder assetfinder amass dnsrecon fierce theharvester gau waybackurls internetdb shodan trufflehog hibp metadata httpx nmap sslscan nuclei nikto ffuf wpscan wapiti zap)
 OSINT_GROUP=(whois asn crtsh subfinder assetfinder amass gau waybackurls internetdb theharvester)
 
 declare -A RUN
@@ -59,6 +60,7 @@ OPSI TAMBAHAN:
                           Pakai ini kalau -u berupa www.contoh.com tapi
                           OSINT sebaiknya ke contoh.com
   --github-org <org>      Nama organisasi GitHub (untuk --trufflehog)
+  --wordlist <file>       Path wordlist kustom (untuk --ffuf)
   --expand                Nuclei juga memindai semua subdomain HIDUP hasil
                           OSINT (otomatis mengaktifkan --httpx; akan minta
                           konfirmasi scope dulu)
@@ -107,6 +109,7 @@ OPSI SCAN — Probe & Infrastruktur:
 OPSI SCAN — Aplikasi Web:
   --nuclei                Scan CVE & exposure berbasis template
   --nikto                 Scan misconfiguration web server
+  --ffuf                  Directory & file brute-force (ffuf)
   --wpscan                Scan WordPress (otomatis diberi catatan jika bukan WP)
   --wapiti                Black-box web vuln scan (SQLi, XSS, dll)
   --zap                   Baseline scan (zap-baseline.py)
@@ -167,6 +170,7 @@ while [ $# -gt 0 ]; do
         -u|--url)        [ $# -ge 2 ] || die_usage "$1 butuh nilai"; TARGET="$2"; shift 2 ;;
         -d|--domain)     [ $# -ge 2 ] || die_usage "$1 butuh nilai"; OSINT_DOMAIN="$2"; shift 2 ;;
         --github-org)    [ $# -ge 2 ] || die_usage "$1 butuh nilai"; GITHUB_ORG="$2"; shift 2 ;;
+        --wordlist)      [ $# -ge 2 ] || die_usage "$1 butuh nilai"; FFUF_WORDLIST="$2"; shift 2 ;;
         --config)        [ $# -ge 2 ] || die_usage "$1 butuh nilai"; CONFIG_FILE="$2"; shift 2 ;;
         --init-config)   INIT_CONFIG=1; shift ;;
         --expand)        EXPAND=1; shift ;;
@@ -298,6 +302,7 @@ declare -A TITLES=(
     [sslscan]="Konfigurasi SSL/TLS (sslscan)"
     [nuclei]="Nuclei (CVE + Exposure)"
     [nikto]="Misconfiguration Web Server (nikto)"
+    [ffuf]="Directory Brute-Force (ffuf)"
     [wpscan]="WordPress Scan (wpscan)"
     [wapiti]="Web Vuln Scan (wapiti)"
     [zap]="ZAP Baseline Scan"
@@ -310,7 +315,7 @@ declare -A NEEDS=(
     [gau]="gau" [waybackurls]="waybackurls" [internetdb]="curl jq getent" [shodan]="curl jq"
     [trufflehog]="trufflehog jq" [hibp]="curl jq" [metadata]="curl exiftool"
     [nmap]="nmap" [sslscan]="sslscan" [nuclei]="nuclei" [nikto]="nikto"
-    [wpscan]="wpscan" [wapiti]="wapiti" [zap]="zap-baseline.py"
+    [ffuf]="ffuf" [wpscan]="wpscan" [wapiti]="wapiti" [zap]="zap-baseline.py"
 )
 
 TOLERANT=" nikto wpscan wapiti zap whois "
@@ -345,6 +350,7 @@ install_hint_for() {
         nmap)        echo "sudo apt install nmap" ;;
         sslscan)     echo "sudo apt install sslscan" ;;
         nikto)       echo "sudo apt install nikto" ;;
+        ffuf)        echo "sudo apt install ffuf  (atau: go install -v github.com/ffuf/ffuf/v2@latest)" ;;
         wpscan)      echo "sudo apt install wpscan" ;;
         wapiti)      echo "sudo apt install wapiti" ;;
         zap)         echo "sudo apt install zaproxy" ;;
@@ -361,6 +367,7 @@ extra_req_for() {
         trufflehog) echo "butuh --github-org; GITHUB_TOKEN $(key_state "$GITHUB_TOKEN") (disarankan)" ;;
         wpscan)     echo "WPSCAN_API_TOKEN $(key_state "$WPSCAN_API_TOKEN") (opsional)" ;;
         metadata)   echo "butuh hasil --gau/--waybackurls" ;;
+        ffuf)       echo "butuh wordlist (--wordlist atau /usr/share/wordlists/...)" ;;
         *)          echo "" ;;
     esac
 }
@@ -436,6 +443,7 @@ remediation_for() {
         nmap)          echo "Tutup port yang tidak diperlukan, batasi service administratif (SSH/RDP/DB) hanya dari IP tepercaya, dan update versi service usang." ;;
         sslscan)       echo "Nonaktifkan protokol/cipher lemah (SSLv3, TLS 1.0/1.1, RC4/export), aktifkan HSTS, dan perbarui sertifikat bila mendekati expired." ;;
         nikto)         echo "Perbaiki header keamanan (X-Frame-Options, CSP, X-Content-Type-Options), hapus file/direktori default yang terekspos, dan update web server." ;;
+        ffuf)          echo "Hapus atau batasi akses ke path sensitif (.env, .git, backup, panel admin) dan matikan directory listing." ;;
         nuclei)        echo "Prioritaskan patch CVE severity critical/high; pastikan file config & panel admin yang terdeteksi tidak publik." ;;
         wapiti)        echo "Terapkan input validation & output encoding untuk cegah XSS/SQLi; gunakan prepared statement di query database." ;;
         wpscan)        echo "Update WordPress core, tema, dan plugin; hapus yang tak terpakai; batasi wp-admin dan nonaktifkan XML-RPC bila tak dibutuhkan." ;;
@@ -573,6 +581,27 @@ tool_httpx() {
     "$HTTPX_BIN" -l "$SUBS_FILE" -silent -status-code -title -tech-detect -no-color -timeout 10 -threads 25
 }
 
+resolve_ffuf_wordlist() {
+    local cand
+    if [ -n "$FFUF_WORDLIST" ]; then
+        [ -f "$FFUF_WORDLIST" ] && { echo "$FFUF_WORDLIST"; return 0; }
+        return 1
+    fi
+    for cand in \
+        /usr/share/wordlists/dirb/common.txt \
+        /usr/share/seclists/Discovery/Web-Content/common.txt \
+        /usr/share/wordlists/dirbuster/directory-list-2.3-small.txt; do
+        [ -f "$cand" ] && { echo "$cand"; return 0; }
+    done
+    return 1
+}
+
+tool_ffuf() {
+    local wl
+    wl=$(resolve_ffuf_wordlist) || { echo "Wordlist tidak ditemukan."; return 1; }
+    ffuf -u "${TARGET_URL%/}/FUZZ" -w "$wl" -mc 200,204,301,302,307,401,403 -t 40 -s -noninteractive
+}
+
 merge_subdomains() {
     { echo "$OSINT_DOMAIN"; [ "$IS_IP" -eq 0 ] && [ "$HOST" != "$OSINT_DOMAIN" ] && echo "$HOST"; cat "$SUBS_RAW"; } \
         | tr 'A-Z' 'a-z' | grep -E '^[a-z0-9._-]+$' | sort -u > "$SUBS_FILE"
@@ -596,6 +625,7 @@ missing_reason() {
         shodan)     [ -n "$SHODAN_API_KEY" ] || echo "butuh SHODAN_API_KEY di $CONFIG_FILE" ;;
         hibp)       [ -n "$HIBP_API_KEY" ] || echo "butuh HIBP_API_KEY di $CONFIG_FILE" ;;
         metadata)   [ -s "$URLS_RAW" ] || echo "butuh hasil --gau/--waybackurls terlebih dulu" ;;
+        ffuf)       resolve_ffuf_wordlist >/dev/null || echo "wordlist tidak ditemukan (pakai --wordlist <file>)" ;;
     esac
 }
 
@@ -842,6 +872,19 @@ analyze() {
             if   [ "$n" -eq 0 ]; then V_LEVEL=0; V_DETAIL="tidak ada temuan"
             elif [ "$n" -ge 15 ] || grep -q 'CVE-' "$f"; then V_LEVEL=3; V_DETAIL="$n temuan (heuristik)"
             else V_LEVEL=2; V_DETAIL="$n temuan (heuristik)"; fi ;;
+        ffuf)
+            n=$(grep -c '[^[:space:]]' "$f")
+            p=$(grep -Eic '(^|/)(\.env|\.git|wp-config|config\.php|phpinfo|admin|phpmyadmin|adminer|backup|dump|db\.sql)' "$f")
+            V_COUNT=$n
+            if [ "$n" -eq 0 ]; then
+                V_LEVEL=0; V_DETAIL="tidak ada path ditemukan"
+            elif grep -Eiq '(^|/)(\.env|\.git|wp-config|dump|db\.sql)' "$f"; then
+                V_LEVEL=4; V_DETAIL="$n path ditemukan ($p sensitif, berpotensi eksposur file/config)"
+            elif [ "$p" -gt 0 ]; then
+                V_LEVEL=3; V_DETAIL="$n path ditemukan ($p sensitif, tinjau akses)"
+            else
+                V_LEVEL=2; V_DETAIL="$n path ditemukan"
+            fi ;;
         wpscan)
             if grep -qiE 'does not seem to be running WordPress|not seem to be running WordPress' "$f"; then
                 V_LEVEL=1; V_DETAIL="bukan situs WordPress"
@@ -1043,6 +1086,7 @@ launch() {
                 run_section "$key" "$T" nuclei -nc -u "$TARGET_URL" "${tmpl[@]}"
             fi ;;
         nikto)        run_section "$key" "$T" nikto -h "$TARGET_URL" ;;
+        ffuf)         run_section "$key" "$T" tool_ffuf ;;
         wpscan)
             local wargs=(--url "$TARGET_URL" --no-banner)
             [ -n "$WPSCAN_API_TOKEN" ] && wargs+=(--api-token "$WPSCAN_API_TOKEN")
@@ -1181,6 +1225,12 @@ heavy_steps_for() {
             echo "Tinjau tiap alert FAIL di laporan ZAP dan urutkan berdasarkan risk."
             echo "Perbaiki header keamanan dan flag cookie (HttpOnly, Secure, SameSite)."
             echo "Terapkan validasi input dan output encoding pada form yang ditandai."
+            ;;
+        ffuf)
+            echo "Verifikasi path sensitif yang ditemukan (.env, .git, backup, dump, config) apakah benar-benar mengembalikan isi file."
+            echo "Hapus file backup/dump dari web root dan blokir akses ke file dot/konfigurasi di konfigurasi web server."
+            echo "Batasi endpoint admin dengan autentikasi kuat, MFA, dan allowlist IP atau VPN."
+            echo "Rotasi kredensial/secret segera jika file .env atau konfigurasi sempat terekspos publik."
             ;;
         *)
             remediation_for "$key"
