@@ -57,7 +57,7 @@ Terinspirasi dari tool seperti **RapidScan**, tapi dengan tambahan tool modern (
 
 Selain lewat terminal, premanterminal bisa dijalankan dari **dashboard web lokal** yang dibuat dengan Rust dan Tailwind. Isi target, centang tool, lalu pantau progres, grafik verdict, temuan, dan laporan langsung dari browser. Server hanya mendengarkan `127.0.0.1`.
 
-[![Tampilan dashboard Premanterminal](preman-dashboard/docs/dashboard-demo.svg)](preman-dashboard/README.dashboard.md)
+[![Tampilan dashboard Premanterminal](dashboard-demo.svg)](preman-dashboard/README.dashboard.md)
 
 Cara install, variabel lingkungan, daftar fitur, tangkapan layar, dan catatan keamanan dashboard ada di satu tempat: **[preman-dashboard/README.dashboard.md](preman-dashboard/README.dashboard.md)**.
 
