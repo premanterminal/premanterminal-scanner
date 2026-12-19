@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Premanterminal dashboard</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="bg-ink text-fg font-sans antialiased">
+<div class="md:flex md:h-screen">
+  <aside class="md:w-56 shrink-0 bg-panel border-b md:border-b-0 md:border-r border-line md:flex md:flex-col">
+    <div class="px-4 py-4">
+      <div class="text-base font-semibold text-brand">Premanterminal</div>
+      <div class="text-xs text-mute">dashboard lokal, skrip v3.2.1</div>
+    </div>
+    <nav id="nav" class="flex md:flex-col gap-1 px-2 pb-2 overflow-x-auto">
+      <button class="nav on" data-v="scan">Scan baru</button>
+      <button class="nav" data-v="hasil">Hasil scan</button>
+      <button class="nav" data-v="riwayat">Riwayat</button>
+      <button class="nav" data-v="tool">Tool terpasang</button>
+      <button class="nav" data-v="bantuan">Bantuan</button>
+      <button class="nav" data-v="setelan">Pengaturan</button>
+    </nav>
+    <button id="pill" class="hidden md:block m-3 mt-auto text-left text-sm rounded border border-brand/60 bg-brand/10 px-3 py-2"></button>
+  </aside>
+
+  <main class="flex-1 overflow-y-auto">
+  <div class="max-w-6xl mx-auto p-4 md:p-8">
+
+    <section id="v-scan">
+      <h1 class="text-xl font-semibold mb-1">Scan baru</h1>
+      <p class="text-mute mb-6 max-w-prose">Isi target, pilih tool, lalu jalankan. Tool yang belum terpasang akan dilewati otomatis oleh skrip.</p>
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-1 space-y-4">
+          <div class="panel space-y-4">
+            <div><label class="lbl" for="f-url">Target (-u)</label>
+              <input id="f-url" class="inp font-mono" placeholder="https://contoh.com" autocomplete="off"></div>
+            <div><label class="lbl" for="f-dom">Domain induk untuk OSINT (-d)</label>
+              <input id="f-dom" class="inp font-mono" placeholder="contoh.com" autocomplete="off">
+              <p class="hint">Kosongkan untuk memakai host dari target. Isi kalau target berupa www.contoh.com.</p></div>
+            <div><label class="lbl" for="f-org">Organisasi GitHub (--github-org)</label>
+              <input id="f-org" class="inp font-mono" placeholder="contohorg" autocomplete="off">
+              <p class="hint">Wajib untuk trufflehog.</p></div>
+            <div><label class="lbl" for="f-cfg">File konfigurasi (--config)</label>
+              <input id="f-cfg" class="inp font-mono" placeholder="bawaan: ~/.premanterminal.conf" autocomplete="off"></div>
+          </div>
+          <div class="panel space-y-2">
+            <label class="flex gap-2"><input type="checkbox" id="f-expand"> <span>Nuclei juga memindai semua host hidup (--expand)<span class="hint block">Otomatis menyalakan httpx. Pastikan semua subdomain termasuk scope izin Anda.</span></span></label>
+            <label class="flex gap-2"><input type="checkbox" id="f-nohtml"> <span>Tanpa laporan HTML (--no-html)</span></label>
+            <label class="flex gap-2"><input type="checkbox" id="f-nopdf"> <span>Tanpa laporan PDF (--no-pdf)</span></label>
+          </div>
+          <div class="panel space-y-3 border-brand/50">
+            <label class="flex gap-2"><input type="checkbox" id="f-auth"> <span>Saya pemilik target ini atau punya izin tertulis untuk mengujinya.</span></label>
+            <button id="go" class="btn btn-go w-full justify-center">Jalankan scan</button>
+            <p id="f-err" class="text-sm text-danger hidden"></p>
+          </div>
+        </div>
+        <div class="lg:col-span-2 space-y-4">
+          <div class="panel">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="!mb-0">Tool yang dijalankan <span id="selcount" class="text-mute font-normal"></span></h2>
+              <div class="flex flex-wrap gap-2">
+                <button class="btn" id="q-all">Semua (--all)</button>
+                <button class="btn" id="q-osint">OSINT pasif (--osint)</button>
+                <button class="btn" id="q-none">Kosongkan</button>
+              </div>
+            </div>
+            <div id="groups" class="space-y-5"></div>
+          </div>
+          <div class="panel"><h2>Perintah setara di terminal</h2>
+            <pre id="cmd" class="font-mono text-xs text-mute whitespace-pre-wrap break-all"></pre></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-hasil" class="hidden">
+      <div id="empty" class="panel text-mute">Belum ada scan yang dibuka. Mulai dari “Scan baru” atau pilih satu dari “Riwayat”.</div>
+      <div id="res" class="hidden space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="min-w-0"><h1 id="r-target" class="text-xl font-semibold break-all"></h1><p id="r-status" class="text-mute"></p></div>
+          <div class="flex gap-2">
+            <button id="b-skip" class="btn" title="Sama dengan menekan Ctrl+C sekali di terminal">Lewati tool ini</button>
+            <button id="b-stop" class="btn btn-danger" title="Sama dengan Ctrl+C dua kali">Hentikan semua</button>
+          </div>
+        </div>
+        <dl id="r-stats" class="flex flex-wrap gap-x-10 gap-y-3"></dl>
+        <div><div id="tape" class="flex gap-[3px]"></div><p id="tape-note" class="text-xs text-mute mt-2"></p></div>
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="panel"><h2>Sebaran verdict</h2><div class="relative h-56"><canvas id="c-dist"></canvas></div></div>
+          <div class="panel"><h2>Waktu per tool (detik)</h2><div class="relative h-56"><canvas id="c-time"></canvas></div></div>
+          <div class="panel"><h2>Perlu ditindaklanjuti</h2><ul id="r-find" class="space-y-3 max-h-56 overflow-y-auto"></ul></div>
+        </div>
+        <div class="panel !p-0 overflow-x-auto">
+          <table class="w-full"><thead><tr><th>Tool</th><th>Verdict</th><th>Durasi</th><th>Detail</th></tr></thead><tbody id="r-rows"></tbody></table>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="panel"><h2>Laporan</h2><ul id="r-files" class="space-y-2"></ul></div>
+          <div class="panel"><h2>Ringkasan eksekutif</h2><pre id="r-sum" class="font-mono text-xs whitespace-pre-wrap max-h-64 overflow-y-auto text-mute">Muncul setelah scan selesai.</pre></div>
+        </div>
+        <div class="panel"><h2>Log langsung</h2><pre id="r-log" class="font-mono text-xs whitespace-pre-wrap break-all max-h-72 overflow-y-auto text-mute"></pre></div>
+      </div>
+    </section>
+
+    <section id="v-riwayat" class="hidden space-y-6">
+      <h1 class="text-xl font-semibold">Riwayat</h1>
+      <div class="panel"><h2>Hasil per scan (10 terakhir)</h2><div class="relative h-56"><canvas id="c-hist"></canvas></div></div>
+      <div class="panel !p-0 overflow-x-auto"><table class="w-full"><thead><tr><th>Mulai</th><th>Target</th><th>Status</th><th>Hasil</th><th></th></tr></thead><tbody id="h-rows"></tbody></table></div>
+    </section>
+
+    <section id="v-tool" class="hidden space-y-6">
+      <div class="flex items-center justify-between gap-4"><div><h1 class="text-xl font-semibold">Tool terpasang</h1><p class="text-mute">Hasil pemeriksaan dari <span class="font-mono">--list</span> di mesin ini.</p></div><button id="t-refresh" class="btn">Periksa ulang</button></div>
+      <div class="panel !p-0 overflow-x-auto"><table class="w-full"><thead><tr><th>Status</th><th>Opsi</th><th>Binary</th><th>Syarat tambahan</th><th>Cara pasang</th></tr></thead><tbody id="t-rows"></tbody></table></div>
+    </section>
+
+    <section id="v-bantuan" class="hidden space-y-4">
+      <h1 class="text-xl font-semibold">Bantuan</h1>
+      <p class="text-mute">Isi lengkap <span class="font-mono">--help</span> dari skrip.</p>
+      <div class="panel"><pre id="help" class="font-mono text-xs whitespace-pre-wrap overflow-x-auto"></pre></div>
+    </section>
+
+    <section id="v-setelan" class="hidden space-y-6 max-w-xl">
+      <h1 class="text-xl font-semibold">Pengaturan</h1>
+      <div class="panel space-y-4">
+        <h2>API key</h2>
+        <p class="hint !mt-0">Disimpan hanya di folder data lokal (izin 600) dan diteruskan ke skrip sebagai variabel lingkungan. Kosongkan lalu simpan untuk menghapus.</p>
+        <div id="keys" class="space-y-3"></div>
+        <button id="k-save" class="btn btn-go">Simpan</button> <span id="k-msg" class="text-sm text-mute"></span>
+      </div>
+      <div class="panel space-y-3">
+        <h2>Template konfigurasi (--init-config)</h2>
+        <p class="hint !mt-0">Membuat ~/.premanterminal.conf kosong untuk dipakai langsung dari terminal. Tidak menimpa file yang sudah ada.</p>
+        <button id="k-init" class="btn">Buat template</button>
+        <pre id="k-out" class="font-mono text-xs text-mute whitespace-pre-wrap"></pre>
+      </div>
+    </section>
+
+  </div>
+  </main>
+</div>
+
+<script src="/assets/chart.js"></script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const api=async(p,o={})=>{const r=await fetch('/api'+p,{...o,headers:{'X-Preman':'1',...(o.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){let m=r.statusText;try{m=(await r.json()).error}catch{}throw new Error(m)}
+  return (r.headers.get('content-type')||'').includes('json')?r.json():r.text()};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const LV={OK:['#34b39a',0],INFO:['#5aa9e6',1],LOW:['#b5c94a',2],MEDIUM:['#e8c13b',3],HIGH:['#f0862a',4],CRITICAL:['#e5484d',5],SKIP:['#66727d',-2],ERROR:['#c76ab0',-1]};
+const RISK=['Tidak ada temuan','Tidak ada temuan','Rendah','Menengah','Tinggi','Kritis'];
+const GROUPS=[
+ ['Recon',['wafw00f','whatweb']],
+ ['OSINT pasif',['whois','asn','crtsh','subfinder','assetfinder','amass','gau','waybackurls','internetdb','theharvester']],
+ ['OSINT yang butuh kredensial atau menghubungi DNS target',['dnsrecon','fierce','trufflehog','shodan','hibp','metadata']],
+ ['Probe dan infrastruktur',['httpx','nmap','sslscan']],
+ ['Aplikasi web',['nuclei','nikto','wpscan','wapiti','zap']]];
+const OSINT=GROUPS[1][1], ALL=GROUPS.flatMap(g=>g[1]);
+const S={sel:new Set(),inst:{},desc:{},cur:null,next:0,log:'',timer:null,sumFor:null,subFor:null,subN:null,charts:{}};
+
+function show(v){$$('section').forEach(s=>s.classList.toggle('hidden',s.id!=='v-'+v));
+  $$('#nav .nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='riwayat')loadHist(); if(v==='tool')loadTools(); if(v==='bantuan'&&!$('#help').textContent)api('/help').then(t=>$('#help').textContent=t); if(v==='setelan')loadKeys();}
+$('#nav').onclick=e=>{const v=e.target.dataset?.v;if(v)show(v)};
+$('#pill').onclick=()=>show('hasil');
+
+/* ---------- form ---------- */
+function drawGroups(){
+  $('#groups').innerHTML=GROUPS.map(([g,ts])=>`<div><h3 class="text-sm font-semibold mb-2">${g}</h3><div class="grid sm:grid-cols-2 gap-x-4 gap-y-2">`+
+   ts.map(t=>{const miss=S.inst[t]===false;return `<label class="flex gap-2 items-start"><input type="checkbox" class="mt-1" value="${t}" ${S.sel.has(t)?'checked':''}>
+    <span class="min-w-0"><span class="font-mono text-[13px]">--${t}</span>${miss?` <span class="text-xs text-mute" title="${esc(S.hint?.[t]||'')}">(belum terpasang)</span>`:''}
+    <span class="hint block !mt-0">${esc(S.desc[t]||'')}</span></span></label>`}).join('')+`</div></div>`).join('');
+  syncSel();}
+function syncSel(){
+  $$('#groups input').forEach(i=>i.checked=S.sel.has(i.value));
+  $('#selcount').textContent=`(${S.sel.size} dari ${ALL.length})`;
+  const q=v=>/^[\w.:\/-]+$/.test(v)?v:`'${v}'`;
+  let c='./premanterminal-v3.2.1.sh -u '+q($('#f-url').value||'<target>');
+  if($('#f-dom').value)c+=' -d '+q($('#f-dom').value);
+  if($('#f-org').value)c+=' --github-org '+q($('#f-org').value);
+  if($('#f-cfg').value)c+=' --config '+q($('#f-cfg').value);
+  c+=ALL.filter(t=>S.sel.has(t)).map(t=>' --'+t).join('');
+  if($('#f-expand').checked)c+=' --expand'; if($('#f-nohtml').checked)c+=' --no-html'; if($('#f-nopdf').checked)c+=' --no-pdf';
+  $('#cmd').textContent=c+' --yes';}
+$('#groups').onchange=e=>{e.target.checked?S.sel.add(e.target.value):S.sel.delete(e.target.value);syncSel()};
+$$('#v-scan input.inp,#v-scan input[type=checkbox]:not(#groups input)').forEach(i=>i.oninput=syncSel);
+$('#q-all').onclick=()=>{S.sel=new Set(ALL);syncSel()};
+$('#q-osint').onclick=()=>{S.sel=new Set(OSINT);syncSel()};
+$('#q-none').onclick=()=>{S.sel.clear();syncSel()};
+$('#go').onclick=async()=>{
+  const err=$('#f-err');err.classList.add('hidden');
+  try{const r=await api('/jobs',{method:'POST',body:JSON.stringify({url:$('#f-url').value.trim(),domain:$('#f-dom').value.trim(),github_org:$('#f-org').value.trim(),
+    config:$('#f-cfg').value.trim(),tools:[...S.sel],expand:$('#f-expand').checked,no_html:$('#f-nohtml').checked,no_pdf:$('#f-nopdf').checked,authorized:$('#f-auth').checked})});
+    openJob(r.id);}catch(e){err.textContent=e.message;err.classList.remove('hidden')}};
+
+/* ---------- hasil ---------- */
+function openJob(id){clearTimeout(S.timer);Object.assign(S,{cur:id,next:0,log:'',sumFor:null,subFor:null,subN:null});$('#r-log').textContent='';$('#r-sum').textContent='Muncul setelah scan selesai.';show('hasil');poll();}
+async function poll(){
+  if(!S.cur)return;let d;
+  try{d=await api(`/jobs/${S.cur}?from=${S.next}`)}catch(e){$('#empty').textContent=e.message;return}
+  S.next=d.next;S.log+=d.log;render(d);
+  if(['running','stopping'].includes(d.job.status))S.timer=setTimeout(poll,1500);}
+function chart(id,type,data,opt={}){
+  if(S.charts[id]){S.charts[id].data=data;S.charts[id].update('none');return}
+  Chart.defaults.color='#8c9aa6';Chart.defaults.font.family='"Plex Sans",sans-serif';Chart.defaults.borderColor='#26343f';
+  S.charts[id]=new Chart($('#'+id),{type,data,options:{responsive:true,maintainAspectRatio:false,animation:false,...opt}});}
+function render(d){
+  const j=d.job,rows=d.rows,live=['running','stopping'].includes(j.status);
+  $('#empty').classList.add('hidden');$('#res').classList.remove('hidden');
+  $('#r-target').textContent=j.target;
+  const st={running:'Berjalan',stopping:'Menghentikan…',done:'Selesai',failed:'Gagal (cek log)',stopped:'Dihentikan'}[j.status]||j.status;
+  $('#r-status').textContent=st; $('#b-skip').disabled=j.status!=='running'||S.skipLock; $('#b-stop').disabled=j.status!=='running';
+  const total=Math.max(rows[0]?.total||0,j.tools.length), max=Math.max(0,...rows.map(r=>LV[r.level][1]));
+  const dur=(j.ended||Math.floor(Date.now()/1000))-j.started;
+  $('#r-stats').innerHTML=[['Risiko tertinggi',RISK[max]],['Tool selesai',`${rows.length} dari ${total}`],['Durasi',mmss(dur)],['Subdomain',S.subN??'–']]
+    .map(([k,v])=>`<div><dt class="text-xs text-mute">${k}</dt><dd class="text-lg font-semibold" ${k==='Risiko tertinggi'?`style="color:${max>=2?LV[Object.keys(LV).find(x=>LV[x][1]===max)][0]:'#34b39a'}"`:''}>${v}</dd></div>`).join('');
+  $('#tape').innerHTML=Array.from({length:total},(_,i)=>{const r=rows.find(x=>x.idx===i+1);
+    const run=!r&&live&&i===rows.length;
+    return `<div title="${esc(r?r.title+' - '+r.level:run?'sedang berjalan':'menunggu')}" class="h-7 flex-1 min-w-[4px] rounded-sm ${run?'animate-pulse bg-brand':''}" style="${r?'background:'+LV[r.level][0]:run?'':'border:1px solid #26343f'}"></div>`}).join('');
+  $('#tape-note').textContent=live?'Setiap kotak satu tool. Kotak oranye berkedip sedang berjalan.':'Setiap kotak satu tool, diwarnai sesuai verdict.';
+  const cnt={};rows.forEach(r=>cnt[r.level]=(cnt[r.level]||0)+1);const ks=Object.keys(LV).filter(k=>cnt[k]);
+  chart('c-dist','doughnut',{labels:ks,datasets:[{data:ks.map(k=>cnt[k]),backgroundColor:ks.map(k=>LV[k][0]),borderColor:'#141d26'}]},{plugins:{legend:{position:'right',labels:{boxWidth:10}}}});
+  const top=[...rows].sort((a,b)=>b.secs-a.secs).slice(0,8);
+  chart('c-time','bar',{labels:top.map(r=>r.title.replace(/^\[\d+\/\d+\]\s*/,'').slice(0,22)),datasets:[{data:top.map(r=>r.secs),backgroundColor:top.map(r=>LV[r.level][0])}]},{indexAxis:'y',plugins:{legend:{display:false}}});
+  const fi=rows.filter(r=>LV[r.level][1]>=2).sort((a,b)=>LV[b.level][1]-LV[a.level][1]);
+  $('#r-find').innerHTML=fi.length?fi.map(r=>`<li><span class="chip" style="background:${LV[r.level][0]}">${r.level}</span> <span class="font-semibold">${esc(r.title.replace(/^\[\d+\/\d+\]\s*/,''))}</span><div class="text-mute">${esc(r.detail)}</div></li>`).join(''):'<li class="text-mute">Belum ada temuan tingkat LOW atau lebih tinggi.</li>';
+  $('#r-rows').innerHTML=rows.map(r=>`<tr><td>${esc(r.title)}</td><td><span class="chip" style="background:${LV[r.level][0]}">${r.level}</span></td><td class="whitespace-nowrap">${mmss(r.secs)}</td><td class="break-words">${esc(r.detail)}</td></tr>`).join('')||'<tr><td colspan="4" class="text-mute">Menunggu hasil tool pertama…</td></tr>';
+  const lg=$('#r-log'),stick=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-30;lg.textContent=S.log.slice(-60000);if(stick)lg.scrollTop=lg.scrollHeight;
+  files(d);
+  $('#pill').classList.toggle('hidden',!live);if(live)$('#pill').textContent=`Scan berjalan: ${rows.length}/${total} tool`;}
+const KIND=[[/_report_.*\.html$/,'Laporan HTML'],[/_report_.*\.pdf$/,'Laporan PDF'],[/_summary_/,'Ringkasan eksekutif (txt)'],[/_scan_/,'Log lengkap semua tool'],[/_subdomains_/,'Daftar subdomain'],[/_alive_/,'Host hidup (httpx)']];
+const size=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+async function files(d){
+  const id=d.job.id,u=p=>`/api/jobs/${id}/files/${p.split('/').map(encodeURIComponent).join('/')}`;
+  $('#r-files').innerHTML=d.files.length?d.files.map(f=>{const k=(KIND.find(x=>x[0].test(f.path))||[0,f.path.split('/').pop()])[1];
+    return `<li class="flex items-center justify-between gap-3"><span>${k}<span class="text-mute text-xs"> ${size(f.size)}</span></span><span class="flex gap-2 shrink-0">${f.path.endsWith('.html')?`<a class="btn" target="_blank" rel="noopener" href="${u(f.path)}?inline=1">Buka</a>`:''}<a class="btn" href="${u(f.path)}">Unduh</a></span></li>`}).join('')
+    :'<li class="text-mute">Laporan muncul setelah scan selesai.</li>';
+  const sum=d.files.find(f=>/_summary_/.test(f.path));
+  if(sum&&S.sumFor!==id+sum.size){S.sumFor=id+sum.size;fetch(u(sum.path)).then(r=>r.text()).then(t=>$('#r-sum').textContent=t)}
+  const sub=d.files.find(f=>/_subdomains_/.test(f.path));
+  if(sub&&S.subFor!==id+sub.size){S.subFor=id+sub.size;fetch(u(sub.path)).then(r=>r.text()).then(t=>{S.subN=t.split('\n').filter(Boolean).length;$('#r-stats div:last-child dd').textContent=S.subN})}}
+$('#b-skip').onclick=async()=>{S.skipLock=true;$('#b-skip').disabled=true;await api(`/jobs/${S.cur}/skip`,{method:'POST'}).catch(e=>alert(e.message));setTimeout(()=>{S.skipLock=false},2500)};
+$('#b-stop').onclick=async()=>{if(confirm('Hentikan seluruh scan? Tool yang sedang berjalan akan dimatikan.'))await api(`/jobs/${S.cur}/stop`,{method:'POST'}).catch(e=>alert(e.message))};
+
+/* ---------- riwayat ---------- */
+async function loadHist(){
+  const h=await api('/jobs');
+  $('#h-rows').innerHTML=h.map(({job:j,counts:c})=>`<tr><td class="whitespace-nowrap">${new Date(j.started*1000).toLocaleString('id-ID')}</td><td class="break-all">${esc(j.target)}</td><td>${j.status}</td>
+    <td>${Object.keys(LV).filter(k=>c[k]).map(k=>`<span class="chip mr-1" style="background:${LV[k][0]}">${k} ${c[k]}</span>`).join('')||'<span class="text-mute">belum ada</span>'}</td>
+    <td class="whitespace-nowrap"><button class="btn" data-open="${j.id}">Buka</button> <button class="btn btn-danger" data-del="${j.id}">Hapus</button></td></tr>`).join('')||'<tr><td colspan="5" class="text-mute">Belum ada scan.</td></tr>';
+  const last=h.slice(0,10).reverse(),ks=Object.keys(LV).filter(k=>last.some(x=>x.counts[k]));
+  chart('c-hist','bar',{labels:last.map(x=>x.job.target.replace(/^https?:\/\//,'').slice(0,18)+' '+new Date(x.job.started*1000).toLocaleDateString('id-ID')),
+    datasets:ks.map(k=>({label:k,data:last.map(x=>x.counts[k]||0),backgroundColor:LV[k][0]}))},{scales:{x:{stacked:true},y:{stacked:true,ticks:{precision:0}}},plugins:{legend:{labels:{boxWidth:10}}}});}
+$('#h-rows').onclick=async e=>{const o=e.target.dataset.open,d=e.target.dataset.del;
+  if(o)openJob(o); if(d&&confirm('Hapus scan ini beserta semua laporannya?')){await api('/jobs/'+d,{method:'DELETE'}).catch(x=>alert(x.message));loadHist()}};
+
+/* ---------- tool / bantuan / pengaturan ---------- */
+function parseList(t){const out=[],L=t.split('\n');
+  for(let i=0;i<L.length;i++){const m=L[i].match(/^\s+(\S)\s+--(\S+)\s+(.*?)\s*$/);if(!m)continue;
+    const p=m[3].split(/\s{2,}/),h=(L[i+1]||'').match(/cara pasang:\s*(.*)/);
+    out.push({ok:m[1]!=='✖',name:m[2],bin:p[0],extra:p[1]||'',hint:h?h[1]:''});}
+  return out;}
+async function loadTools(){
+  const rows=parseList(await api('/list'));S.inst={};S.hint={};rows.forEach(r=>{S.inst[r.name]=r.ok;S.hint[r.name]=r.hint});
+  $('#t-rows').innerHTML=rows.map(r=>`<tr><td>${r.ok?'<span class="chip" style="background:#34b39a">Terpasang</span>':'<span class="chip" style="background:#66727d">Belum</span>'}</td><td class="font-mono">--${r.name}</td><td>${esc(r.bin)}</td><td class="text-mute">${esc(r.extra)}</td><td class="font-mono text-xs break-all">${r.ok?'':esc(r.hint)}</td></tr>`).join('');
+  drawGroups();}
+$('#t-refresh').onclick=loadTools;
+async function loadKeys(){const s=await api('/settings');
+  $('#keys').innerHTML=Object.keys(s).map(k=>`<div><label class="lbl" for="k-${k}">${k}</label><input id="k-${k}" data-k="${k}" type="password" class="inp font-mono" autocomplete="off" placeholder="${s[k]?'tersimpan (isi untuk mengganti)':'belum diisi'}"></div>`).join('');}
+$('#k-save').onclick=async()=>{const b={};$$('#keys input').forEach(i=>{if(i.value)b[i.dataset.k]=i.value});
+  try{await api('/settings',{method:'PUT',body:JSON.stringify(b)});$('#k-msg').textContent='Tersimpan.';loadKeys()}catch(e){$('#k-msg').textContent=e.message}};
+$('#k-init').onclick=async()=>{const r=await api('/init-config',{method:'POST'});$('#k-out').textContent=r.output};
+
+/* ---------- mulai ---------- */
+(async()=>{
+  try{const h=await api('/help');$('#help').textContent=h;
+    h.split('\n').forEach(l=>{const m=l.match(/^\s+--(\w+)\s{2,}(\S.*)$/);if(m&&ALL.includes(m[1]))S.desc[m[1]]=m[2]});}catch{}
+  try{await loadTools()}catch{drawGroups()}
+  const h=await api('/jobs').catch(()=>[]);const run=h.find(x=>['running','stopping'].includes(x.job.status));
+  if(run)openJob(run.job.id);
+})();
+</script>
+</body>
+</html>

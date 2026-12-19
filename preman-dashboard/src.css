@@ -1,0 +1,30 @@
+@font-face{font-family:"Plex Sans";font-weight:400;font-display:swap;src:url(/assets/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex Sans";font-weight:600;font-display:swap;src:url(/assets/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex Mono";font-weight:400;font-display:swap;src:url(/assets/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plex Mono";font-weight:500;font-display:swap;src:url(/assets/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { font-size: 14px; line-height: 1.5; }
+  :focus-visible { outline: 2px solid #f0862a; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+}
+
+@layer components {
+  .panel { @apply bg-panel border border-line rounded-md p-4; }
+  .panel > h2 { @apply text-sm font-semibold mb-3; }
+  .inp { @apply w-full bg-ink border border-line rounded px-3 py-2 text-fg placeholder:text-mute/60 focus:border-brand; }
+  .lbl { @apply block text-sm mb-1; }
+  .hint { @apply text-xs text-mute mt-1; }
+  .btn { @apply inline-flex items-center gap-2 rounded px-3 py-2 text-sm bg-raise border border-line text-fg hover:border-mute disabled:opacity-40 disabled:cursor-not-allowed; }
+  .btn-go { @apply bg-brand border-brand text-ink font-semibold hover:bg-brand/90; }
+  .btn-danger { @apply text-danger border-danger/50 hover:border-danger; }
+  .nav { @apply whitespace-nowrap text-left rounded px-3 py-2 text-mute hover:text-fg hover:bg-raise; }
+  .nav.on { @apply text-fg bg-raise border-l-2 border-brand; }
+  .chip { @apply inline-block rounded px-2 py-0.5 text-xs font-semibold text-ink; }
+  th { @apply text-left font-semibold text-mute px-3 py-2 border-b border-line whitespace-nowrap; }
+  td { @apply px-3 py-2 border-b border-line/60 align-top; }
+}

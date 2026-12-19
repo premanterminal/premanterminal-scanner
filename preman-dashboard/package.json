@@ -1,0 +1,4 @@
+{ "name": "preman-dashboard-ui", "private": true,
+  "scripts": { "build:css": "tailwindcss -c tailwind.config.js -i src.css -o assets/app.css --minify" },
+  "devDependencies": { "tailwindcss": "^3.4.17", "chart.js": "^4.4.7",
+    "@fontsource/ibm-plex-sans": "^5.1.0", "@fontsource/ibm-plex-mono": "^5.1.0" } }
