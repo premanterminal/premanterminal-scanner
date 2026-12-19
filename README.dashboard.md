@@ -4,7 +4,7 @@
 
 ### Dashboard web lokal (Rust + Tailwind) untuk menjalankan `premanterminal-v3.2.1.sh`
 
-![Animasi dashboard: scan contoh.com berjalan, pita progres terisi, temuan muncul, lalu laporan siap diunduh](docs/dashboard-demo.svg)
+![Animasi dashboard: scan contoh.com berjalan, pita progres terisi, temuan muncul, lalu laporan siap diunduh](dashboard-demo.svg)
 
 *Animasi halaman "Hasil scan" dengan target contoh.com dan data simulasi.*
 
@@ -16,7 +16,7 @@
 
 ---
 
-Server hanya mendengarkan `127.0.0.1`, jadi tidak bisa diakses dari jaringan. Dashboard ini membungkus skrip terminal (lihat [README utama](../README.md)) tanpa mengubah cara kerjanya: semua opsi, urutan scan, verdict, dan laporan tetap sama.
+Server hanya mendengarkan `127.0.0.1`, jadi tidak bisa diakses dari jaringan. Dashboard ini membungkus skrip terminal (lihat [README utama](README.md)) tanpa mengubah cara kerjanya: semua opsi, urutan scan, verdict, dan laporan tetap sama.
 
 > Semua tangkapan layar di halaman ini berasal dari UI asli dengan data **simulasi** untuk `contoh.com`, bukan hasil scan sungguhan.
 
@@ -32,7 +32,7 @@ cargo run --release
 Butuh Rust 1.75 atau lebih baru, `bash`, dan tool pentest yang ingin dipakai (cek di menu "Tool terpasang").
 CSS, Chart.js, dan font sudah ikut di folder `assets/` sehingga tidak butuh internet atau Node saat dijalankan.
 
-Cara memasang tool pentest (nuclei, subfinder, nmap, dan lainnya) sama seperti pemakaian lewat terminal. Lihat bagian Instalasi di [README utama](../README.md). Menu "Tool terpasang" menampilkan tool mana yang sudah ada beserta perintah pemasangannya.
+Cara memasang tool pentest (nuclei, subfinder, nmap, dan lainnya) sama seperti pemakaian lewat terminal. Lihat bagian Instalasi di [README utama](README.md). Menu "Tool terpasang" menampilkan tool mana yang sudah ada beserta perintah pemasangannya.
 
 Variabel lingkungan (opsional):
 
@@ -56,43 +56,43 @@ Menu di sisi kiri: **Scan baru**, **Hasil scan**, **Riwayat**, **Tool terpasang*
 
 Isi target (`-u`), domain induk (`-d`), organisasi GitHub (`--github-org`), dan file konfigurasi (`--config`). Pilih tool per kelompok atau pakai tombol pintasan `--all` dan `--osint`. Kotak "Perintah setara di terminal" memperlihatkan perintah yang akan dijalankan, jadi bisa disalin ke terminal. Scan baru bisa dimulai setelah kotak izin dicentang.
 
-![Halaman Scan baru](docs/dashboard-1-scan-baru.png)
+![Halaman Scan baru](dashboard-1-scan-baru.png)
 
 ### Hasil scan saat berjalan
 
 Pita progres menampilkan satu kotak per tool. Kotak oranye berkedip adalah tool yang sedang berjalan, kotak lain diwarnai sesuai verdict. Grafik sebaran verdict dan waktu per tool ikut bertambah, dan temuan LOW ke atas langsung muncul di panel "Perlu ditindaklanjuti". Tombol "Lewati tool ini" sama dengan Ctrl+C sekali di terminal, "Hentikan semua" sama dengan Ctrl+C dua kali.
 
-![Hasil scan yang sedang berjalan](docs/dashboard-2-hasil-berjalan.png)
+![Hasil scan yang sedang berjalan](dashboard-2-hasil-berjalan.png)
 
 ### Hasil scan selesai
 
 Risiko tertinggi, jumlah tool, durasi, dan jumlah subdomain ada di bagian atas. Tabel di bawahnya memuat verdict, durasi, dan detail tiap tool.
 
-![Hasil scan selesai](docs/dashboard-3-hasil-selesai.png)
+![Hasil scan selesai](dashboard-3-hasil-selesai.png)
 
 ### Laporan, ringkasan eksekutif, dan log
 
 Laporan HTML bisa dibuka langsung di tab baru, sedangkan PDF, ringkasan, log lengkap, daftar subdomain, dan host hidup bisa diunduh. Ringkasan eksekutif dan log langsung ditampilkan di halaman yang sama.
 
-![Laporan, ringkasan eksekutif, dan log langsung](docs/dashboard-4-laporan-dan-log.png)
+![Laporan, ringkasan eksekutif, dan log langsung](dashboard-4-laporan-dan-log.png)
 
 ### Riwayat
 
 Grafik perbandingan hasil 10 scan terakhir, daftar semua scan, serta tombol untuk membuka ulang atau menghapus scan beserta laporannya.
 
-![Halaman Riwayat](docs/dashboard-5-riwayat.png)
+![Halaman Riwayat](dashboard-5-riwayat.png)
 
 ### Tool terpasang
 
 Hasil `--list` dalam bentuk tabel: status terpasang atau belum, binary yang dibutuhkan, syarat tambahan, dan cara pasang. Tool yang belum terpasang tetap aman dipilih, skrip akan melewatinya (SKIP) dengan alasan jelas.
 
-![Halaman Tool terpasang](docs/dashboard-6-tool-terpasang.png)
+![Halaman Tool terpasang](dashboard-6-tool-terpasang.png)
 
 ### Pengaturan
 
 API key disimpan lokal dan tidak pernah ditampilkan kembali. Kolom hanya memberi tahu apakah key sudah tersimpan. Tersedia juga tombol untuk membuat template `~/.premanterminal.conf` (`--init-config`).
 
-![Halaman Pengaturan](docs/dashboard-7-pengaturan.png)
+![Halaman Pengaturan](dashboard-7-pengaturan.png)
 
 ## Fitur
 
