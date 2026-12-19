@@ -240,7 +240,7 @@ if [[ "$TARGET" =~ ^https?:// ]]; then
 else
     TARGET_URL="https://$TARGET"
 fi
-DOMAIN=$(echo "$TARGET_URL" | sed -E 's#^https?://##' | cut -d/ -f1)
+DOMAIN=$(printf '%s' "$TARGET_URL" | sed -E 's#^https?://##; s#^[^/@]+@##; s#[/?#].*$##')
 HOST="${DOMAIN%%:*}"
 FNAME="${DOMAIN//[:\/]/_}"
 [ -n "$OSINT_DOMAIN" ] || OSINT_DOMAIN="$HOST"
@@ -368,7 +368,7 @@ list_tools() {
     local key b missing extra n_ok=0 n_bad=0 total=0 bin found cfg_state
     echo ""
     echo "${WHT}Pemeriksaan tool premanterminal v${VERSION}${RST}"
-    echo "${GRY}OS: $(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-$ID}" || uname -s)  |  PATH dicek lewat 'command -v'${RST}"
+    echo "${GRY}OS: $(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-${ID:-$(uname -s)}}" || uname -s)  |  PATH dicek lewat 'command -v'${RST}"
     echo ""
     printf '  %-3s %-16s %-26s %s\n' "" "OPSI" "BINARY" "SYARAT TAMBAHAN"
     for key in "${ORDER[@]}"; do
@@ -1442,7 +1442,7 @@ plain_heavy_text() {
 
 text_pdf() {
     local src="$1" dst="$2"
-    iconv -f UTF-8 -t ASCII//TRANSLIT < "$src" 2>/dev/null \
+    { iconv -f UTF-8 -t ASCII//TRANSLIT < "$src" 2>/dev/null || cat "$src"; } \
         | expand -t 4 | tr -c '\12\40-\176' '?' | fold -s -w 104 \
         | sed -e 's/\\/\\\\/g' -e 's/(/\\(/g' -e 's/)/\\)/g' \
         | LC_ALL=C awk '
