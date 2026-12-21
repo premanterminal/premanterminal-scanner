@@ -195,12 +195,14 @@ OSINT PASIF:
   --waybackurls           URL arsip Wayback Machine
   --internetdb            Port/CVE terindeks Shodan InternetDB (tanpa API key)
   --theharvester          OSINT email & host dari sumber publik
+  --spiderfoot            Framework OSINT lengkap (spiderfoot)
 
 OSINT LANJUTAN (butuh kredensial / kontak ke DNS target):
   --dnsrecon              Enumerasi DNS (record, zone transfer)
   --fierce                Enumerasi DNS/subdomain tambahan
   --shodan                Subdomain & eksposur terindeks via Shodan API (butuh SHODAN_API_KEY)
   --trufflehog            Secret bocor di repo GitHub organisasi
+  --gitleaks              Secret bocor di repo Git lokal (--repo)
   --hibp                  Akun domain yang ada di breach (butuh HIBP_API_KEY)
   --metadata              Metadata dokumen publik (pdf/docx/xlsx) via exiftool
 
@@ -213,13 +215,20 @@ APLIKASI WEB:
   --nuclei                CVE & exposure berbasis template
   --nikto                 Misconfiguration web server
   --ffuf                  Directory & file brute-force (ffuf, pakai --wordlist)
+  --gobuster              Directory & file brute-force (gobuster, pakai --wordlist)
   --wpscan                Scan WordPress
   --wapiti                Black-box web vuln scan (SQLi, XSS, dll)
   --zap                   Baseline scan (zap-baseline.py)
 
+AUTENTIKASI & PERFORMA:
+  --cookie <cookie>       Cookie sesi untuk authenticated scan
+  --auth-header <hdr>     Header autentikasi tambahan (mis. Authorization: Bearer ...)
+  --parallel              Jalankan fase OSINT secara paralel (4 worker)
+  -j, --jobs <n>          Jumlah worker paralel untuk fase OSINT (default: 1)
+
 GABUNGAN:
   --osint                 Semua OSINT pasif: whois asn crtsh subfinder assetfinder
-                          amass gau waybackurls internetdb theharvester
+                          amass gau waybackurls internetdb theharvester spiderfoot
   --all                   SEMUA opsi (yang syaratnya belum terpenuhi di-SKIP)
 ```
 
@@ -501,13 +510,14 @@ Contoh isi **executive summary**:
 - [x] File config API key
 - [x] Shodan API (subdomain & eksposur terindeks)
 - [x] Export laporan ke format HTML/PDF (gaya k6, lengkap dengan saran case berat)
-- [ ] Mode authenticated scan (dengan session/cookie login)
+- [x] Mode authenticated scan (dengan session/cookie login via `--cookie` / `--auth-header`)
 - [x] Integrasi directory brute-force (ffuf)
-- [ ] Integrasi directory brute-force (gobuster)
-- [ ] Integrasi Censys / SecurityTrails / `gitleaks`
-- [ ] Opsi framework OSINT lengkap (`spiderfoot` / `recon-ng`)
-- [ ] Parallel execution supaya scan lebih cepat
-- [ ] Docker image
+- [x] Integrasi directory brute-force (gobuster)
+- [ ] Integrasi Censys / SecurityTrails
+- [x] Integrasi `gitleaks`
+- [x] Opsi framework OSINT lengkap (`spiderfoot`)
+- [x] Parallel execution supaya scan lebih cepat (`--parallel` / `--jobs`)
+- [x] Docker image (`Dockerfile`)
 
 ---
 

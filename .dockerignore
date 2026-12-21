@@ -1,0 +1,6 @@
+.git
+*.png
+*.svg
+preman-dashboard/target
+preman-dashboard/node_modules
+20*-*
