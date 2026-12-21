@@ -6,6 +6,11 @@ VERSION="3.2.1"
 TARGET=""
 OSINT_DOMAIN=""
 GITHUB_ORG=""
+GITLEAKS_SRC=""
+FFUF_WORDLIST=""
+AUTH_COOKIE=""
+AUTH_HEADER=""
+JOBS=1
 EXPAND=0
 ASSUME_YES=0
 USE_COLOR=1
@@ -19,8 +24,8 @@ GITHUB_TOKEN="${GITHUB_TOKEN:-}"
 WPSCAN_API_TOKEN="${WPSCAN_API_TOKEN:-}"
 SHODAN_API_KEY="${SHODAN_API_KEY:-}"
 
-ORDER=(wafw00f whatweb whois asn crtsh subfinder assetfinder amass dnsrecon fierce theharvester gau waybackurls internetdb shodan trufflehog hibp metadata httpx nmap sslscan nuclei nikto wpscan wapiti zap)
-OSINT_GROUP=(whois asn crtsh subfinder assetfinder amass gau waybackurls internetdb theharvester)
+ORDER=(wafw00f whatweb whois asn crtsh subfinder assetfinder amass dnsrecon fierce theharvester spiderfoot gau waybackurls internetdb shodan trufflehog gitleaks hibp metadata httpx nmap sslscan nuclei nikto ffuf gobuster wpscan wapiti zap)
+OSINT_GROUP=(whois asn crtsh subfinder assetfinder amass gau waybackurls internetdb theharvester spiderfoot)
 
 declare -A RUN
 for k in "${ORDER[@]}"; do RUN[$k]=0; done
@@ -59,6 +64,12 @@ OPSI TAMBAHAN:
                           Pakai ini kalau -u berupa www.contoh.com tapi
                           OSINT sebaiknya ke contoh.com
   --github-org <org>      Nama organisasi GitHub (untuk --trufflehog)
+  --repo <path>           Path repo Git lokal untuk --gitleaks (default: .)
+  --wordlist <file>       Path wordlist kustom (untuk --ffuf / --gobuster)
+  --cookie <cookie>       Cookie sesi untuk authenticated scan (mis. "sid=abc")
+  --auth-header <hdr>     Header autentikasi tambahan (mis. "Authorization: Bearer ...")
+  --parallel              Jalankan fase OSINT secara paralel (4 worker)
+  -j, --jobs <n>          Jumlah worker paralel untuk fase OSINT (default: 1)
   --expand                Nuclei juga memindai semua subdomain HIDUP hasil
                           OSINT (otomatis mengaktifkan --httpx; akan minta
                           konfirmasi scope dulu)
@@ -86,12 +97,14 @@ OPSI SCAN — OSINT (pasif):
   --waybackurls           URL arsip Wayback Machine
   --internetdb            Port/CVE terindeks Shodan InternetDB (tanpa API key)
   --theharvester          OSINT email & host dari sumber publik
+  --spiderfoot            Framework OSINT lengkap (spiderfoot)
 
 OPSI SCAN — OSINT (butuh kredensial / kontak ke DNS target):
   --dnsrecon              Enumerasi DNS (record, zone transfer)
   --fierce                Enumerasi DNS/subdomain tambahan
   --trufflehog            Cari secret bocor di repo GitHub organisasi
                           (butuh --github-org; GITHUB_TOKEN disarankan)
+  --gitleaks              Cari secret bocor di repo Git lokal (--repo)
   --shodan                Subdomain & eksposur terindeks via Shodan API
                           (butuh SHODAN_API_KEY; memakai query credit)
   --hibp                  Akun domain yang ada di breach (butuh HIBP_API_KEY,
@@ -107,6 +120,8 @@ OPSI SCAN — Probe & Infrastruktur:
 OPSI SCAN — Aplikasi Web:
   --nuclei                Scan CVE & exposure berbasis template
   --nikto                 Scan misconfiguration web server
+  --ffuf                  Directory & file brute-force (ffuf)
+  --gobuster              Directory & file brute-force (gobuster)
   --wpscan                Scan WordPress (otomatis diberi catatan jika bukan WP)
   --wapiti                Black-box web vuln scan (SQLi, XSS, dll)
   --zap                   Baseline scan (zap-baseline.py)
@@ -172,6 +187,12 @@ while [ $# -gt 0 ]; do
         -u|--url)        [ $# -ge 2 ] || die_usage "$1 butuh nilai"; TARGET="$2"; shift 2 ;;
         -d|--domain)     [ $# -ge 2 ] || die_usage "$1 butuh nilai"; OSINT_DOMAIN="$2"; shift 2 ;;
         --github-org)    [ $# -ge 2 ] || die_usage "$1 butuh nilai"; GITHUB_ORG="$2"; shift 2 ;;
+        --repo)          [ $# -ge 2 ] || die_usage "$1 butuh nilai"; GITLEAKS_SRC="$2"; shift 2 ;;
+        --wordlist)      [ $# -ge 2 ] || die_usage "$1 butuh nilai"; FFUF_WORDLIST="$2"; shift 2 ;;
+        --cookie)        [ $# -ge 2 ] || die_usage "$1 butuh nilai"; AUTH_COOKIE="$2"; shift 2 ;;
+        --auth-header)   [ $# -ge 2 ] || die_usage "$1 butuh nilai"; AUTH_HEADER="$2"; shift 2 ;;
+        --parallel)      JOBS=4; shift ;;
+        -j|--jobs)       [ $# -ge 2 ] || die_usage "$1 butuh nilai"; [[ "$2" =~ ^[1-9][0-9]*$ ]] || die_usage "$1 harus angka >= 1"; JOBS="$2"; shift 2 ;;
         --config)        [ $# -ge 2 ] || die_usage "$1 butuh nilai"; CONFIG_FILE="$2"; shift 2 ;;
         --init-config)   INIT_CONFIG=1; shift ;;
         --expand)        EXPAND=1; shift ;;
@@ -290,11 +311,13 @@ declare -A TITLES=(
     [dnsrecon]="Enumerasi DNS (dnsrecon)"
     [fierce]="Enumerasi DNS Tambahan (fierce)"
     [theharvester]="OSINT Email/Host (theHarvester)"
+    [spiderfoot]="OSINT Framework (spiderfoot)"
     [gau]="URL Historis (gau)"
     [waybackurls]="URL Arsip Wayback (waybackurls)"
     [internetdb]="Eksposur Internet (Shodan InternetDB)"
     [shodan]="Subdomain & Eksposur (Shodan API)"
     [trufflehog]="Secret Bocor GitHub Org (trufflehog)"
+    [gitleaks]="Secret Bocor Repo Git (gitleaks)"
     [hibp]="Kebocoran Kredensial (HIBP)"
     [metadata]="Metadata Dokumen Publik (exiftool)"
     [httpx]="Probe Host Hidup (httpx)"
@@ -302,6 +325,8 @@ declare -A TITLES=(
     [sslscan]="Konfigurasi SSL/TLS (sslscan)"
     [nuclei]="Nuclei (CVE + Exposure)"
     [nikto]="Misconfiguration Web Server (nikto)"
+    [ffuf]="Directory Brute-Force (ffuf)"
+    [gobuster]="Directory Brute-Force (gobuster)"
     [wpscan]="WordPress Scan (wpscan)"
     [wapiti]="Web Vuln Scan (wapiti)"
     [zap]="ZAP Baseline Scan"
@@ -310,11 +335,11 @@ declare -A TITLES=(
 declare -A NEEDS=(
     [wafw00f]="wafw00f" [whatweb]="whatweb" [whois]="whois" [asn]="whois getent"
     [crtsh]="curl jq" [subfinder]="subfinder" [assetfinder]="assetfinder" [amass]="amass"
-    [dnsrecon]="dnsrecon" [fierce]="fierce" [theharvester]="theHarvester"
+    [dnsrecon]="dnsrecon" [fierce]="fierce" [theharvester]="theHarvester" [spiderfoot]="spiderfoot"
     [gau]="gau" [waybackurls]="waybackurls" [internetdb]="curl jq getent" [shodan]="curl jq"
-    [trufflehog]="trufflehog jq" [hibp]="curl jq" [metadata]="curl exiftool"
+    [trufflehog]="trufflehog jq" [gitleaks]="gitleaks jq" [hibp]="curl jq" [metadata]="curl exiftool"
     [nmap]="nmap" [sslscan]="sslscan" [nuclei]="nuclei" [nikto]="nikto"
-    [wpscan]="wpscan" [wapiti]="wapiti" [zap]="zap-baseline.py"
+    [ffuf]="ffuf" [gobuster]="gobuster" [wpscan]="wpscan" [wapiti]="wapiti" [zap]="zap-baseline.py"
 )
 
 TOLERANT=" nikto wpscan wapiti zap whois "
@@ -345,6 +370,10 @@ install_hint_for() {
         dnsrecon)    echo "sudo apt install dnsrecon" ;;
         fierce)      echo "sudo apt install fierce" ;;
         theharvester) echo "sudo apt install theharvester" ;;
+        spiderfoot)  echo "sudo apt install spiderfoot  (atau: pipx install spiderfoot)" ;;
+        gitleaks)    echo "sudo apt install gitleaks  (atau: go install github.com/gitleaks/gitleaks/v8@latest)" ;;
+        ffuf)        echo "sudo apt install ffuf  (atau: go install -v github.com/ffuf/ffuf/v2@latest)" ;;
+        gobuster)    echo "sudo apt install gobuster  (atau: go install github.com/OJ/gobuster/v3@latest)" ;;
         metadata)    echo "sudo apt install curl libimage-exiftool-perl" ;;
         nmap)        echo "sudo apt install nmap" ;;
         sslscan)     echo "sudo apt install sslscan" ;;
@@ -363,6 +392,8 @@ extra_req_for() {
         shodan)     echo "SHODAN_API_KEY $(key_state "$SHODAN_API_KEY")" ;;
         hibp)       echo "HIBP_API_KEY $(key_state "$HIBP_API_KEY")" ;;
         trufflehog) echo "butuh --github-org; GITHUB_TOKEN $(key_state "$GITHUB_TOKEN") (disarankan)" ;;
+        gitleaks)   echo "scan repo lokal (--repo <path>, default: .)" ;;
+        ffuf|gobuster) echo "butuh wordlist (--wordlist atau /usr/share/wordlists/...)" ;;
         wpscan)     echo "WPSCAN_API_TOKEN $(key_state "$WPSCAN_API_TOKEN") (opsional)" ;;
         metadata)   echo "butuh hasil --gau/--waybackurls" ;;
         *)          echo "" ;;
@@ -433,7 +464,9 @@ remediation_for() {
         gau|waybackurls) echo "Cek URL sensitif historis (backup, .env, .git, dump). Hapus file yang masih ada, blokir aksesnya di server, dan ganti kredensial bila pernah terekspos." ;;
         internetdb)    echo "Tutup port yang tidak perlu dan patch service yang terindeks rentan; verifikasi versi aslinya karena InternetDB menebak dari banner." ;;
         shodan)        echo "Tutup service yang tidak perlu terekspos ke internet, patch versi yang terindeks rentan (verifikasi dulu karena data Shodan berasal dari banner dan bisa usang), dan batasi akses administratif lewat VPN atau allowlist IP." ;;
-        trufflehog)    echo "Revoke & rotasi secret yang bocor SEGERA, bersihkan histori git, lalu aktifkan secret scanning/push protection di GitHub." ;;
+        trufflehog|gitleaks) echo "Revoke & rotasi secret yang bocor SEGERA, bersihkan histori git, lalu aktifkan secret scanning/push protection di GitHub." ;;
+        spiderfoot)    echo "Tinjau entitas & subdomain yang ditemukan SpiderFoot; nonaktifkan aset tak terpakai dan batasi eksposur informasi publik." ;;
+        ffuf|gobuster) echo "Hapus atau batasi akses ke path sensitif (.env, .git, backup, panel admin) dan matikan directory listing." ;;
         hibp)          echo "Paksa reset password akun terdampak, aktifkan MFA, dan edukasi pengguna agar tidak memakai ulang password." ;;
         metadata)      echo "Bersihkan metadata dokumen sebelum dipublikasikan (mis. exiftool -all= atau fitur Inspect Document di Office)." ;;
         httpx)         echo "Inventarisasi host hidup; matikan host/subdomain yang tak terpakai dan pastikan semuanya ikut patching & monitoring." ;;
@@ -574,7 +607,55 @@ tool_metadata() {
 }
 
 tool_httpx() {
-    "$HTTPX_BIN" -l "$SUBS_FILE" -silent -status-code -title -tech-detect -no-color -timeout 10 -threads 25
+    local hargs=(-l "$SUBS_FILE" -silent -status-code -title -tech-detect -no-color -timeout 10 -threads 25)
+    [ -n "$AUTH_COOKIE" ] && hargs+=(-H "Cookie: $AUTH_COOKIE")
+    [ -n "$AUTH_HEADER" ] && hargs+=(-H "$AUTH_HEADER")
+    "$HTTPX_BIN" "${hargs[@]}"
+}
+
+resolve_wordlist() {
+    local cand
+    if [ -n "$FFUF_WORDLIST" ]; then
+        [ -f "$FFUF_WORDLIST" ] && { echo "$FFUF_WORDLIST"; return 0; }
+        return 1
+    fi
+    for cand in \
+        /usr/share/wordlists/dirb/common.txt \
+        /usr/share/seclists/Discovery/Web-Content/common.txt \
+        /usr/share/wordlists/dirbuster/directory-list-2.3-small.txt; do
+        [ -f "$cand" ] && { echo "$cand"; return 0; }
+    done
+    return 1
+}
+
+tool_ffuf() {
+    local wl args
+    wl=$(resolve_wordlist) || { echo "Wordlist tidak ditemukan."; return 1; }
+    args=(-u "${TARGET_URL%/}/FUZZ" -w "$wl" -mc 200,204,301,302,307,401,403 -t 40 -s -noninteractive)
+    [ -n "$AUTH_COOKIE" ] && args+=(-H "Cookie: $AUTH_COOKIE")
+    [ -n "$AUTH_HEADER" ] && args+=(-H "$AUTH_HEADER")
+    ffuf "${args[@]}"
+}
+
+tool_gobuster() {
+    local wl args
+    wl=$(resolve_wordlist) || { echo "Wordlist tidak ditemukan."; return 1; }
+    args=(dir -u "$TARGET_URL" -w "$wl" -q -n --no-error)
+    [ -n "$AUTH_COOKIE" ] && args+=(-c "$AUTH_COOKIE")
+    [ -n "$AUTH_HEADER" ] && args+=(-H "$AUTH_HEADER")
+    gobuster "${args[@]}"
+}
+
+tool_gitleaks() {
+    local src="${GITLEAKS_SRC:-.}" out
+    out=$(mktemp -p "$WORKDIR")
+    gitleaks detect --source "$src" --no-banner --report-format json --report-path "$out" >/dev/null 2>&1
+    local rc=$?
+    if [ -s "$out" ]; then
+        jq -c '.[] | {RuleID:.RuleID, File:.File, StartLine:.StartLine}' "$out"
+    fi
+    rm -f "$out"
+    [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ]
 }
 
 merge_subdomains() {
@@ -600,6 +681,11 @@ missing_reason() {
         shodan)     [ -n "$SHODAN_API_KEY" ] || echo "butuh SHODAN_API_KEY di $CONFIG_FILE" ;;
         hibp)       [ -n "$HIBP_API_KEY" ] || echo "butuh HIBP_API_KEY di $CONFIG_FILE" ;;
         metadata)   [ -s "$URLS_RAW" ] || echo "butuh hasil --gau/--waybackurls terlebih dulu" ;;
+        ffuf|gobuster) resolve_wordlist >/dev/null || echo "wordlist tidak ditemukan (pakai --wordlist <file>)" ;;
+        gitleaks)
+            local gsrc="${GITLEAKS_SRC:-.}"
+            [ -d "$gsrc" ] || { echo "path repo tidak ditemukan: $gsrc"; return; }
+            [ -n "$GITLEAKS_SRC" ] || git -C "$gsrc" rev-parse --is-inside-work-tree >/dev/null 2>&1 || echo "butuh --repo <path> (atau jalankan di folder git)" ;;
     esac
 }
 
@@ -773,7 +859,7 @@ analyze() {
             else
                 V_LEVEL=1; V_DETAIL="$n record DNS, zone transfer ditolak"; V_COUNT=$n
             fi ;;
-        theharvester)
+        theharvester|spiderfoot)
             analyze_subdomain_tool "$f"
             n=$(grep -Eoi '[a-z0-9._%+-]+@[a-z0-9.-]*'"$DOMAIN_RE" "$f" | sort -u | wc -l)
             if [ "$n" -gt 0 ]; then
@@ -821,6 +907,10 @@ analyze() {
             c=$(grep -c '"Verified":true' "$f"); V_COUNT=$n
             if [ "$c" -gt 0 ]; then V_LEVEL=5; V_DETAIL="$c secret TERVERIFIKASI aktif! ($n total temuan)"
             elif [ "$n" -gt 0 ]; then V_LEVEL=3; V_DETAIL="$n kandidat secret (belum terverifikasi)"
+            else V_LEVEL=0; V_DETAIL="tidak ada secret terdeteksi"; fi ;;
+        gitleaks)
+            n=$(grep -c '^{"RuleID"' "$f"); V_COUNT=$n
+            if [ "$n" -gt 0 ]; then V_LEVEL=5; V_DETAIL="$n secret terdeteksi di repo Git!"
             else V_LEVEL=0; V_DETAIL="tidak ada secret terdeteksi"; fi ;;
         hibp)
             n=$(grep -m1 '^Akun_terdampak:' "$f" | grep -oE '[0-9]+')
@@ -893,6 +983,19 @@ analyze() {
             if   [ "$n" -eq 0 ]; then V_LEVEL=0; V_DETAIL="tidak ada temuan"
             elif [ "$n" -ge 15 ] || grep -q 'CVE-' "$f"; then V_LEVEL=3; V_DETAIL="$n temuan (heuristik)"
             else V_LEVEL=2; V_DETAIL="$n temuan (heuristik)"; fi ;;
+        ffuf|gobuster)
+            n=$(grep -c '[^[:space:]]' "$f")
+            p=$(grep -Eic '(^|/)(\.env|\.git|wp-config|config\.php|phpinfo|admin|phpmyadmin|adminer|backup|dump|db\.sql)' "$f")
+            V_COUNT=$n
+            if [ "$n" -eq 0 ]; then
+                V_LEVEL=0; V_DETAIL="tidak ada path ditemukan"
+            elif grep -Eiq '(^|/)(\.env|\.git|wp-config|dump|db\.sql)' "$f"; then
+                V_LEVEL=4; V_DETAIL="$n path ditemukan ($p sensitif, berpotensi eksposur file/config)"
+            elif [ "$p" -gt 0 ]; then
+                V_LEVEL=3; V_DETAIL="$n path ditemukan ($p sensitif, tinjau akses)"
+            else
+                V_LEVEL=2; V_DETAIL="$n path ditemukan"
+            fi ;;
         wpscan)
             if grep -qiE 'does not seem to be running WordPress|not seem to be running WordPress' "$f"; then
                 V_LEVEL=1; V_DETAIL="bukan situs WordPress"
@@ -926,16 +1029,20 @@ analyze() {
 }
 
 run_section() {
-    local key="$1" title="$2" reason tmp clean rc t0 dt label
+    local key="$1" title="$2" reason tmp clean rc t0 dt label cmd_display secret
     shift 2
     CUR_IDX=$((CUR_IDX + 1))
     label=$(printf '[%02d/%02d] %s' "$CUR_IDX" "$TOTAL_SELECTED" "$title")
+    cmd_display="$*"
+    for secret in "${WPSCAN_API_TOKEN:-}" "${GITHUB_TOKEN:-}" "${SHODAN_API_KEY:-}" "${HIBP_API_KEY:-}" "${AUTH_COOKIE:-}" "${AUTH_HEADER:-}"; do
+        [ -n "$secret" ] && cmd_display="${cmd_display//$secret/***}"
+    done
 
     {
         echo ""
         echo "=================================================================="
         echo "[$(date '+%Y-%m-%d %H:%M:%S')] $title"
-        echo "Command: $*"
+        echo "Command: $cmd_display"
         echo "=================================================================="
     } >> "$LOGFILE"
 
@@ -1083,7 +1190,11 @@ launch() {
     local key="$1" T="${TITLES[$1]}"
     case "$key" in
         wafw00f)      run_section "$key" "$T" wafw00f "$TARGET_URL" ;;
-        whatweb)      run_section "$key" "$T" whatweb -v "$TARGET_URL" ;;
+        whatweb)
+            local wwhat=(-v "$TARGET_URL")
+            [ -n "$AUTH_COOKIE" ] && wwhat+=(-H "Cookie: $AUTH_COOKIE")
+            [ -n "$AUTH_HEADER" ] && wwhat+=(-H "$AUTH_HEADER")
+            run_section "$key" "$T" whatweb "${wwhat[@]}" ;;
         whois)        run_section "$key" "$T" whois "$OSINT_DOMAIN" ;;
         asn)          run_section "$key" "$T" tool_asn ;;
         crtsh)        run_section "$key" "$T" tool_crtsh ;;
@@ -1093,11 +1204,13 @@ launch() {
         dnsrecon)     run_section "$key" "$T" dnsrecon -d "$OSINT_DOMAIN" ;;
         fierce)       run_section "$key" "$T" fierce --domain "$OSINT_DOMAIN" ;;
         theharvester) run_section "$key" "$T" theHarvester -d "$OSINT_DOMAIN" -b all ;;
+        spiderfoot)   run_section "$key" "$T" spiderfoot -s "$OSINT_DOMAIN" -q -o tab ;;
         gau)          run_section "$key" "$T" gau "$OSINT_DOMAIN" ;;
         waybackurls)  run_section "$key" "$T" waybackurls "$OSINT_DOMAIN" ;;
         internetdb)   run_section "$key" "$T" tool_internetdb ;;
         shodan)       run_section "$key" "$T" tool_shodan ;;
         trufflehog)   run_section "$key" "$T" tool_trufflehog ;;
+        gitleaks)     run_section "$key" "$T" tool_gitleaks ;;
         hibp)         run_section "$key" "$T" tool_hibp ;;
         metadata)     run_section "$key" "$T" tool_metadata ;;
         httpx)        merge_subdomains; run_section "$key" "$T" tool_httpx ;;
@@ -1105,26 +1218,84 @@ launch() {
         sslscan)      run_section "$key" "$T" sslscan "$DOMAIN" ;;
         nuclei)
             local tmpl=(-t cves/ -t exposures/ -t misconfiguration/ -t vulnerabilities/)
+            [ -n "$AUTH_COOKIE" ] && tmpl+=(-H "Cookie: $AUTH_COOKIE")
+            [ -n "$AUTH_HEADER" ] && tmpl+=(-H "$AUTH_HEADER")
             if [ "$EXPAND" -eq 1 ] && [ -s "$ALIVE_FILE" ] && confirm_expand; then
                 run_section "$key" "$T (semua host hidup)" nuclei -nc -l "$ALIVE_FILE" "${tmpl[@]}"
             else
                 [ "$EXPAND" -eq 1 ] && echo "${GRY}   (expand dibatalkan/tidak ada host hidup — hanya target utama)${RST}"
                 run_section "$key" "$T" nuclei -nc -u "$TARGET_URL" "${tmpl[@]}"
             fi ;;
-        nikto)        run_section "$key" "$T" nikto -h "$TARGET_URL" ;;
+        nikto)
+            local nargs=(-h "$TARGET_URL")
+            [ -n "$AUTH_HEADER" ] && nargs+=(-Tuning x)
+            run_section "$key" "$T" nikto "${nargs[@]}" ;;
+        ffuf)         run_section "$key" "$T" tool_ffuf ;;
+        gobuster)     run_section "$key" "$T" tool_gobuster ;;
         wpscan)
             local wargs=(--url "$TARGET_URL" --no-banner)
             [ -n "$WPSCAN_API_TOKEN" ] && wargs+=(--api-token "$WPSCAN_API_TOKEN")
+            [ -n "$AUTH_COOKIE" ] && wargs+=(--cookie-string "$AUTH_COOKIE")
             run_section "$key" "$T" wpscan "${wargs[@]}" ;;
         wapiti)       run_section "$key" "$T" wapiti -u "$TARGET_URL" -f txt -o "$WAPITI_REPORT" ;;
         zap)          run_section "$key" "$T" zap-baseline.py -t "$TARGET_URL" ;;
     esac
 }
 
+PARALLEL_PHASE=" whois asn crtsh subfinder assetfinder amass dnsrecon fierce theharvester spiderfoot gau waybackurls internetdb shodan trufflehog gitleaks hibp "
+
+run_parallel_worker() {
+    local key="$1" idx="$2"
+    LOGFILE="$WORKDIR/log_${key}.txt"
+    SUBS_RAW="$WORKDIR/subs_${key}.txt"; : > "$SUBS_RAW"
+    URLS_RAW="$WORKDIR/urls_${key}.txt"; : > "$URLS_RAW"
+    : > "$LOGFILE"
+    CUR_IDX=$((idx - 1))
+    USE_COLOR=0; setup_colors
+    launch "$key" >/dev/null
+    {
+        printf 'TOOL_LEVEL[%q]=%q\n' "$key" "${TOOL_LEVEL[$key]:--2}"
+        printf 'TOOL_DETAIL[%q]=%q\n' "$key" "${TOOL_DETAIL[$key]:-}"
+        printf 'TOOL_COUNT[%q]=%q\n' "$key" "${TOOL_COUNT[$key]:-0}"
+        printf 'TOOL_TIME[%q]=%q\n' "$key" "${TOOL_TIME[$key]:-0}"
+    } > "$WORKDIR/state_${key}.sh"
+}
+
 SCAN_START=$(date +%s)
-for key in "${ORDER[@]}"; do
-    [ "${RUN[$key]}" -eq 1 ] && launch "$key"
-done
+if [ "$JOBS" -gt 1 ]; then
+    P_KEYS=()
+    S_KEYS=()
+    for key in "${ORDER[@]}"; do
+        [ "${RUN[$key]}" -eq 1 ] || continue
+        if [[ "$PARALLEL_PHASE" == *" $key "* ]]; then P_KEYS+=("$key")
+        else S_KEYS+=("$key"); fi
+    done
+    if [ "${#P_KEYS[@]}" -gt 0 ]; then
+        echo "  ${CYN}Menjalankan ${#P_KEYS[@]} tool OSINT secara paralel (${JOBS} worker)...${RST}"
+        P_PIDS=()
+        for idx in "${!P_KEYS[@]}"; do
+            key="${P_KEYS[$idx]}"
+            CUR_IDX=$((CUR_IDX + 1))
+            while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 0.2; done
+            run_parallel_worker "$key" "$CUR_IDX" &
+            P_PIDS+=($!)
+        done
+        for pid in "${P_PIDS[@]}"; do wait "$pid" 2>/dev/null || true; done
+        for idx in "${!P_KEYS[@]}"; do
+            key="${P_KEYS[$idx]}"
+            [ -s "$WORKDIR/log_${key}.txt" ] && cat "$WORKDIR/log_${key}.txt" >> "$LOGFILE"
+            [ -s "$WORKDIR/subs_${key}.txt" ] && cat "$WORKDIR/subs_${key}.txt" >> "$SUBS_RAW"
+            [ -s "$WORKDIR/urls_${key}.txt" ] && cat "$WORKDIR/urls_${key}.txt" >> "$URLS_RAW"
+            [ -f "$WORKDIR/state_${key}.sh" ] && source "$WORKDIR/state_${key}.sh"
+            print_result "${TOOL_LEVEL[$key]:--2}" "$(printf '[%02d/%02d] %s' "$((idx + 1))" "$TOTAL_SELECTED" "${TITLES[$key]}")" "${TOOL_DETAIL[$key]:-}" "${TOOL_TIME[$key]:-0}"
+        done
+    fi
+    for key in "${S_KEYS[@]}"; do launch "$key"; done
+else
+    for key in "${ORDER[@]}"; do
+        [ "${RUN[$key]}" -eq 1 ] && launch "$key"
+    done
+fi
 SCAN_SECS=$(( $(date +%s) - SCAN_START ))
 
 merge_subdomains
@@ -1250,6 +1421,15 @@ heavy_steps_for() {
             echo "Tinjau tiap alert FAIL di laporan ZAP dan urutkan berdasarkan risk."
             echo "Perbaiki header keamanan dan flag cookie (HttpOnly, Secure, SameSite)."
             echo "Terapkan validasi input dan output encoding pada form yang ditandai."
+            ;;
+        ffuf|gobuster)
+            echo "Verifikasi path sensitif yang ditemukan (.env, .git, backup, dump, config) apakah benar-benar mengembalikan isi file."
+            echo "Hapus file backup/dump dari web root dan blokir akses ke file dot/konfigurasi di konfigurasi web server."
+            echo "Batasi endpoint admin dengan autentikasi kuat, MFA, dan allowlist IP atau VPN."
+            ;;
+        gitleaks)
+            echo "Revoke dan rotasi secret yang terdeteksi di repositori Git SEGERA."
+            echo "Bersihkan secret dari histori commit menggunakan git filter-repo atau BFG, lalu aktifkan push protection."
             ;;
         *)
             remediation_for "$key"
